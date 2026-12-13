@@ -35,9 +35,12 @@ namespace ApnaShehar.Player
                  "Skipped automatically when no Animator or parameters are present.")]
         [SerializeField] private Animator _animator;
 
+        private const int GroundOverlapBufferSize = 8;
+
         private CharacterController _controller;
         private PlayerInputHandler _input;
         private Transform _cameraTransform;
+        private readonly Collider[] _groundOverlapBuffer = new Collider[GroundOverlapBufferSize];
 
         private Vector3 _horizontalVelocity;
         private float _verticalVelocity;
@@ -147,13 +150,31 @@ namespace ApnaShehar.Player
             }
             else
             {
-                // Lower hemisphere centre of the capsule = just above the feet.
+                // Centre of the capsule's bottom, lifted by half the check radius so
+                // the sphere straddles the surface the player is standing on.
                 point = transform.position + _controller.center
-                        + Vector3.down * (_controller.height * 0.5f - _controller.radius);
+                        - Vector3.up * (_controller.height * 0.5f)
+                        + Vector3.up * (_groundCheckRadius * 0.5f);
             }
 
-            return Physics.CheckSphere(
-                point, _groundCheckRadius, _groundMask, QueryTriggerInteraction.Ignore);
+            int hits = Physics.OverlapSphereNonAlloc(
+                point, _groundCheckRadius, _groundOverlapBuffer,
+                _groundMask, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = _groundOverlapBuffer[i];
+                if (hit == null) continue;
+
+                // The check sphere sits inside the player's own capsule, so the
+                // player must never count as ground (otherwise grounded is always
+                // true → infinite mid-air jumps).
+                if (hit.transform.IsChildOf(transform)) continue;
+
+                return true;
+            }
+
+            return false;
         }
 
         private void UpdateAnimator(bool grounded)

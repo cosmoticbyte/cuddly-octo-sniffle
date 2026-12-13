@@ -55,6 +55,14 @@ namespace ApnaShehar.Core
         {
             Listeners.Clear();
         }
+
+        // With "Enter Play Mode → Reload Domain" disabled, statics survive between
+        // plays; wipe stale subscribers before any Awake runs.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlayModeLoad()
+        {
+            Listeners.Clear();
+        }
     }
 
     /// <summary>Central names for built-in game events.</summary>

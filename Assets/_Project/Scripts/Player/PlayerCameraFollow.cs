@@ -60,6 +60,7 @@ namespace ApnaShehar.Player
         private Vector3 _smoothedPivot;
         private Vector3 _followVelocity;
         private PlayerInputHandler _input;
+        private readonly RaycastHit[] _castBuffer = new RaycastHit[8];
 
         private void Start()
         {
@@ -95,15 +96,28 @@ namespace ApnaShehar.Player
 
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
 
-            // Pull the camera in when a wall would clip through it.
+            // Pull the camera in when a wall would clip through it. The cast starts
+            // inside the player's own capsule, so player hits are filtered out —
+            // otherwise an initial-overlap hit would pin the camera at min distance.
             float distance = _distance;
             Vector3 back = orbit * Vector3.back;
-            if (Physics.SphereCast(
-                    _smoothedPivot, _collisionRadius, back, out RaycastHit hit,
-                    _distance, _collisionMask, QueryTriggerInteraction.Ignore))
+            int hitCount = Physics.SphereCastNonAlloc(
+                _smoothedPivot, _collisionRadius, back, _castBuffer,
+                _distance, _collisionMask, QueryTriggerInteraction.Ignore);
+
+            float closest = float.MaxValue;
+            for (int i = 0; i < hitCount; i++)
             {
-                distance = Mathf.Max(_minDistance * 0.4f, hit.distance - 0.05f);
+                var hitCollider = _castBuffer[i].collider;
+                if (hitCollider == null) continue;
+                if (hitCollider.transform.IsChildOf(_target)) continue; // player body
+
+                if (_castBuffer[i].distance < closest)
+                    closest = _castBuffer[i].distance;
             }
+
+            if (closest < float.MaxValue)
+                distance = Mathf.Max(_minDistance * 0.4f, closest - 0.05f);
 
             transform.position = _smoothedPivot + back * distance;
 

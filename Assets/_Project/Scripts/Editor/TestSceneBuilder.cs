@@ -27,6 +27,7 @@ namespace ApnaShehar.EditorTools
         {
             // Applies input handling + Android settings first (idempotent).
             AndroidProjectConfigurator.Configure();
+            WarnIfNoRenderPipelineAssigned();
 
             var scene = EditorSceneManager.NewScene(
                 NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -219,23 +220,73 @@ namespace ApnaShehar.EditorTools
         private static Material LoadOrCreateMaterial(string name, Color color)
         {
             string path = $"{MaterialFolder}/{name}.mat";
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null)
-                return existing;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-                shader = Shader.Find("Standard");
-
-            if (shader == null)
+            Shader desired = DesiredLitShader();
+            if (desired == null)
             {
-                Debug.LogError("[TestSceneBuilder] No suitable lit shader found (URP missing?).");
+                Debug.LogError("[TestSceneBuilder] No suitable lit shader found " +
+                               "(neither URP Lit nor Standard available).");
                 return null;
             }
 
-            var material = new Material(shader) { color = color };
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+            {
+                // Self-heal: if the material was created for the other pipeline
+                // (e.g. before a URP asset was assigned), upgrade it on re-run.
+                if (material.shader != desired)
+                {
+                    material.shader = desired;
+                    material.color = color;
+                    EditorUtility.SetDirty(material);
+                }
+
+                return material;
+            }
+
+            material = new Material(desired) { color = color };
             AssetDatabase.CreateAsset(material, path);
             return material;
+        }
+
+        /// <summary>
+        /// Picks the lit shader that matches the ACTIVE render pipeline so the
+        /// blockout never renders magenta: URP Lit when a pipeline asset is
+        /// assigned, built-in Standard otherwise. Re-running Step 2 after
+        /// assigning a URP asset upgrades all existing materials automatically.
+        /// </summary>
+        private static Shader DesiredLitShader()
+        {
+            bool urpActive = GraphicsSettings.currentRenderPipeline != null;
+
+            Shader shader = urpActive
+                ? Shader.Find("Universal Render Pipeline/Lit")
+                : Shader.Find("Standard");
+
+            if (shader == null)
+            {
+                shader = urpActive
+                    ? Shader.Find("Standard")
+                    : Shader.Find("Universal Render Pipeline/Lit");
+            }
+
+            return shader;
+        }
+
+        private static void WarnIfNoRenderPipelineAssigned()
+        {
+            if (GraphicsSettings.currentRenderPipeline != null) return;
+
+            Debug.LogWarning(
+                "[TestSceneBuilder] No Scriptable Render Pipeline asset is assigned. " +
+                "The scene will render with the built-in pipeline, and URP materials " +
+                "would appear magenta. To enable URP (once):\n" +
+                "  1. Project window → right-click → Create → Rendering → " +
+                "\"URP Pipeline Asset (with Universal Renderer)\".\n" +
+                "  2. Edit → Project Settings → Graphics → assign that asset to the " +
+                "render pipeline slot.\n" +
+                "  3. Re-run \"Apna Shehar → Step 2 - Build Test Scene\" — blockout " +
+                "materials are upgraded to URP Lit automatically.");
         }
 
         private static void EnsureFolder(string path)

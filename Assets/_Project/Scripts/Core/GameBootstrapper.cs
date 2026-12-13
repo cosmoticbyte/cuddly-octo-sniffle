@@ -20,11 +20,23 @@ namespace ApnaShehar.Core
 
         private void Awake()
         {
-            if (_createGameManagerIfMissing && GameManager.Instance == null)
+            // FindFirstObjectByType sees scene objects even before their Awake runs
+            // (this component executes first at order -1000). Without this guard we
+            // would spawn a default instance and the scene's configured instance
+            // would then destroy itself, silently discarding its inspector settings.
+            if (_createGameManagerIfMissing
+                && GameManager.Instance == null
+                && FindFirstObjectByType<GameManager>() == null)
+            {
                 new GameObject("GameManager").AddComponent<GameManager>();
+            }
 
-            if (_createMobileControlsIfMissing && MobileControls.Instance == null)
+            if (_createMobileControlsIfMissing
+                && MobileControls.Instance == null
+                && FindFirstObjectByType<MobileControls>() == null)
+            {
                 new GameObject("MobileControls").AddComponent<MobileControls>();
+            }
 
             // Mobile-first defaults: stable frame rate over uncapped tearing.
             QualitySettings.vSyncCount = 0;
