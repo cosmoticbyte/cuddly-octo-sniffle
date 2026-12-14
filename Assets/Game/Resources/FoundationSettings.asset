@@ -18,4 +18,4 @@ MonoBehaviour:
   dayLengthMinutes: 24
   masterVolume: 0.8
   mainMenuScene: MainMenu
-  worldScene: TestArea
+  worldScene: SaanjhValley

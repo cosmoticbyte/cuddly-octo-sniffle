@@ -26,6 +26,10 @@ def main():
             text += 'PrefabImporter:\n  externalObjects: {}\n'
         elif path.suffix == '.asmdef':
             text += 'AssemblyDefinitionImporter:\n  externalObjects: {}\n'
+        elif path.suffix == '.shader':
+            text += 'ShaderImporter:\n  externalObjects: {}\n  defaultTextures: []\n'
+        elif path.suffix == '.terrainlayer':
+            text += 'NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 1953259897\n'
         elif path.suffix in ('.asset', '.mat'):
             text += 'NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: ' + ('2100000' if path.suffix == '.mat' else '11400000') + '\n'
         else:

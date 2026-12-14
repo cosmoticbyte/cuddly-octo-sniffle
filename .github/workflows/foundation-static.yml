@@ -14,5 +14,6 @@ jobs:
           cache-dependency-path: tools/requirements-validation.txt
       - run: pip install -r tools/requirements-validation.txt
       - run: python tools/validate_foundation.py
+      - run: python tools/validate_world_assets.py
       - run: git diff --check
 # These checks do not replace licensed Unity compilation or device acceptance.

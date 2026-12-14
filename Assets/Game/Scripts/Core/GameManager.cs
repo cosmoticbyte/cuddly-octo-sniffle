@@ -67,7 +67,7 @@ namespace SheruBhai.Core
                 UI = new UIManager(this, transform);
                 IsInitialized = true;
                 SceneManager.sceneLoaded += OnSceneLoaded;
-                SetState(SceneManager.GetActiveScene().name == Settings.worldScene ? GameState.Playing : GameState.MainMenu);
+                SetState(IsPlayableScene(SceneManager.GetActiveScene().name) ? GameState.Playing : GameState.MainMenu);
                 hasSession = State == GameState.Playing;
                 Debug.Log("[Sheru Bhai] All 10 foundation systems initialized.");
             }
@@ -84,10 +84,11 @@ namespace SheruBhai.Core
             if (SceneManager.GetActiveScene().name == "Bootstrap")
                 StartCoroutine(Scenes.Load(Settings.mainMenuScene));
         }
+        private bool IsPlayableScene(string scene) => scene == Settings.worldScene || scene == "TestArea";
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == Settings.mainMenuScene) SetState(GameState.MainMenu);
-            else if (scene.name == Settings.worldScene) { hasSession = true; SetState(GameState.Playing); }
+            else if (IsPlayableScene(scene.name)) { hasSession = true; SetState(GameState.Playing); }
         }
         private void Update()
         {

@@ -5,6 +5,7 @@ namespace SheruBhai.Interaction
     public sealed class DoorInteractable : Interactable
     {
         public Transform leaf;
+        public float swingClearance = 1.65f;
         private Quaternion closedRotation;
         private Transform operatorActor;
         public bool IsOpen { get; private set; }
@@ -13,7 +14,7 @@ namespace SheruBhai.Interaction
         public override bool Interact(InteractionContext context)
         {
             if (!CanInteract(context) || leaf == null) return false;
-            bool inSweep = Vector3.Distance(context.Actor.position, transform.position) < 1.65f;
+            bool inSweep = Vector3.Distance(context.Actor.position, transform.position) < swingClearance;
             if (inSweep && (IsOpen || transform.InverseTransformPoint(context.Actor.position).z > -0.35f))
             { context.Notify?.Invoke("Step back from the door swing."); return false; }
             operatorActor = context.Actor;
@@ -25,7 +26,7 @@ namespace SheruBhai.Interaction
             if (leaf == null || Time.deltaTime <= 0f) return;
             var desired = closedRotation * Quaternion.Euler(0, IsOpen ? -100f : 0f, 0);
             if (Quaternion.Angle(leaf.localRotation, desired) < 0.01f) return;
-            if (operatorActor != null && Vector3.Distance(operatorActor.position, transform.position) < 1.65f
+            if (operatorActor != null && Vector3.Distance(operatorActor.position, transform.position) < swingClearance
                 && (!IsOpen || transform.InverseTransformPoint(operatorActor.position).z > -0.35f)) return;
             leaf.localRotation = Quaternion.RotateTowards(leaf.localRotation, desired, 180f * Time.deltaTime);
             Physics.SyncTransforms(); // Only while this prototype door moves, not every world query.

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using SheruBhai.Core;
 using SheruBhai.Player;
+using SheruBhai.World;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -16,7 +17,7 @@ namespace SheruBhai.Editor
     {
         private const string PipelinePath = "Assets/Game/Settings/MobileURP.asset";
         private const string RendererPath = "Assets/Game/Settings/MobileRenderer.asset";
-        private static readonly string[] SceneNames = { "Bootstrap", "MainMenu", "TestArea" };
+        private static readonly string[] SceneNames = { "Bootstrap", "MainMenu", "TestArea", "SaanjhValley" };
         static FoundationSetup() { EditorApplication.delayCall += FirstImport; }
         private static void FirstImport()
         {
@@ -146,6 +147,9 @@ namespace SheruBhai.Editor
             if (player == null || player.prefab == null || player.prefab.GetComponent<PlayerAvatar>() == null
                 || player.prefab.GetComponent<PlayerMotor>() == null || player.prefab.GetComponent<PlayerMotor>().Settings == null)
                 throw new BuildFailedException("PlayerDefinition must reference a wired player prefab and movement settings.");
+            var world = Resources.Load<WorldDefinition>("World/SaanjhValley");
+            if (world == null) throw new BuildFailedException("Missing Saanjh world definition.");
+            world.Validate();
             var playerSettings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
             if (playerSettings.FindProperty("activeInputHandler").intValue != 1)
                 throw new BuildFailedException("Input System only must be enabled.");
@@ -169,6 +173,7 @@ namespace SheruBhai.Editor
                 throw new BuildFailedException("Switch To Android first, allow the Editor to finish reimporting, then build again. Batch mode: pass -buildTarget Android.");
             Validate();
             Directory.CreateDirectory("Builds");
+            WorldSceneTools.Materialize();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = Array.ConvertAll(EditorBuildSettings.scenes, scene => scene.path),

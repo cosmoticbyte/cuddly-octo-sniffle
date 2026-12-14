@@ -2,6 +2,7 @@ using System;
 using SheruBhai.Core;
 using SheruBhai.Interaction;
 using SheruBhai.Player;
+using SheruBhai.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,6 +22,7 @@ namespace SheruBhai.UI
         private Transform player;
         private PlayerInteractor interactor;
         private PlayerMotor motor;
+        private WorldBootstrap world;
         private int lastBalance = int.MinValue, lastMinute = -1;
         public MobileHud(GameManager owner, Transform parent, Font uiFont)
         {
@@ -99,6 +101,7 @@ namespace SheruBhai.UI
                 player = game.Players.Current;
                 interactor = player != null ? player.GetComponent<PlayerInteractor>() : null;
                 motor = player != null ? player.GetComponent<PlayerMotor>() : null;
+                world = player != null ? player.GetComponentInParent<WorldBootstrap>() : null;
             }
             int minute = (int)(game.World.Hour * 60f);
             if (lastBalance != game.Economy.Balance || minute != lastMinute)
@@ -107,7 +110,7 @@ namespace SheruBhai.UI
                 wallet.text = "Rs " + lastBalance + "    " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
             }
             string hint = interactor != null ? interactor.Prompt : "";
-            prompt.text = string.IsNullOrEmpty(hint) ? "Explore the practice yard" : hint;
+            prompt.text = string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint;
             interactImage.color = string.IsNullOrEmpty(hint) ? panel : new Color(0.48f, 0.32f, 0.10f, 0.88f);
             movement.text = motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN";
         }

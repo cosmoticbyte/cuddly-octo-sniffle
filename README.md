@@ -2,13 +2,13 @@
 
 An original Android third-person Indian open-world life simulator, built with **Unity 6 LTS, C# and URP**. The intended world includes a village and small town; characters, missions and branding must be original.
 
-**Current milestone: Phase 2 player/controller implementation delivered; Unity/Android acceptance for Phases 1–2 is pending.** This is not yet a complete life simulator. Source/assets now integrate a moving articulated placeholder, third-person camera, multi-touch gameplay HUD and a bounded interaction/collision practice yard. Motorcycle driving and the actual open world remain later phases. See [Phase 2 status, controls and acceptance checklist](docs/PHASE_2_PLAYER_AND_CONTROLS.md).
+**Current milestone: Phase 3 Saanjh Valley environment implemented in source/assets; Unity/Android acceptance remains pending.** New Game targets an original compact village–town map with the Phase 2 player, native Unity Terrain generation, modular houses, shops, connected roads and world lighting/weather/ambience. This is a first environment slice with original procedural art, not a finished realistic life simulator. See [Phase 3 map and acceptance status](docs/PHASE_3_SAANJH_VALLEY.md).
 
 ## Requirements and dependencies
 
 - **Unity 6000.0.32f1** (Unity 6 / 6000.0 LTS line), pinned in `ProjectSettings/ProjectVersion.txt`.
 - Through Unity Hub, install **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK** for that Editor. Use its bundled toolchain.
-- Packages pinned in `Packages/manifest.json`: **Universal RP 17.0.3**, **Input System 1.11.2**, **uGUI 2.0.0**, **Unity Test Framework 1.4.5**, and listed Unity engine modules.
+- Packages pinned in `Packages/manifest.json`: **Universal RP 17.0.3**, **Input System 1.11.2**, **uGUI 2.0.0**, **Unity Test Framework 1.4.5**, and listed Unity engine modules, now including Terrain, Terrain Physics and Umbra occlusion support.
 - Internet access to Unity's package registry is required on first import. A package lock has intentionally not been fabricated: Unity must resolve dependencies and generate `Packages/packages-lock.json`, which should then be committed.
 - Initial Android configuration: **API 26+**, **ARM64**, **IL2CPP**, **OpenGL ES 3**, linear color, landscape, Input System only. Supported devices and shipping target SDK will be validated against real hardware and release requirements, not assumed from these defaults.
 
@@ -19,10 +19,10 @@ An original Android third-person Indian open-world life simulator, built with **
 3. On the first domain load of each Editor session, `FoundationSetup` applies the actual URP/Android/input/physics/quality configuration. Serialized scenes, settings, renderer/pipeline seed assets and stable `.meta` GUIDs are already committed. Unity normalizes missing default fields and reloads package-owned renderer resources on import. Review and commit the resulting native serialization changes after verification.
 4. If asked to restart for the input backend change, restart the Editor. This project uses **Input System only**, not the legacy input manager.
 5. Run **Sheru Bhai → Foundation → Validate Foundation**. If configuration was changed, run **Apply Project Configuration** first. This menu validates foundation assets/build scenes, not gameplay or compilation.
-6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. It loads MainMenu. **New Game** loads TestArea: the player prefab, original articulated male placeholder, orbit camera, touch HUD, obstacles and interaction samples.
-7. **Pause → Save Progress → Main Menu → Continue Save** exercises persistent wallet, clock, volume and mission-state data. A first-time Continue with no save displays an error rather than inventing progress. Player position, demo inventory, pickups and door state are not yet persisted; Continue respawns at the yard entrance. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
+6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. It loads MainMenu. **New Game** loads SaanjhValley: native Terrain, village spawn, existing player/touch HUD, and the connected town. TestArea remains a separate development scene.
+7. **Pause → Save Progress → Main Menu → Continue Save** exercises persistent wallet, clock, volume and mission-state data. A first-time Continue with no save displays an error rather than inventing progress. Player position, demo inventory, pickups and door state are not yet persisted; Continue respawns in the village. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
 
-MainMenu/TestArea can also be entered directly: the runtime bootstrap installs the same composition root if missing. Avoid adding additional UI EventSystems or manager prefabs; foundation UI owns one persistent EventSystem. Only GameManager is a MonoBehaviour singleton; the other nine managers are owned service instances.
+MainMenu/TestArea/SaanjhValley can also be entered directly: the runtime bootstrap installs the same composition root if missing. Avoid adding additional UI EventSystems or manager prefabs; foundation UI owns one persistent EventSystem. Only GameManager is a MonoBehaviour singleton; the other nine managers are owned service instances.
 
 If Console reports compile/import errors, stop and retain the complete logs. Unity is **not installed in the coding sandbox**, so a successful Editor import is still a mandatory external validation gate. No Unity compilation, Play Mode, APK launch or device FPS result has been claimed.
 
@@ -40,7 +40,17 @@ If Console reports compile/import errors, stop and retain the complete logs. Uni
 | Pause | Escape | Top-right II button |
 | Sensitivity | Pause menu +/− | Same; saved as a user preference |
 
-Start at `(0, 0.06, -8)`, facing forward. Try the notebook to your front-right, practice marker to the front-left, door and guide ahead, stairs/ramp on opposite sides, water counter ahead-right and parked motorcycle inspection ahead-left. The bike is inspectable, **not drivable** in Phase 2. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
+New Game now starts in Peepalgaon at `(0, 0.22, -112)`, facing north. Visit Babli Chai west of the road, accept its errand, then follow the road to Saanjh Bazaar's bus stop. Houses have hinged entrances and walkable ground floors; Kirana counters sell items; the well supplies water. Garage/fuel landmarks expose inspection information, not vehicle servicing or driving. To use the earlier controller course, open TestArea directly in Unity and press Play. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
+
+## Phase 3 map and editing
+
+**Saanjh Valley** is fictional: **Peepalgaon village → connected north road → Saanjh Bazaar** on one bounded 320 × 320 m Terrain. The road is a continuous shallow raised mesh over flat Terrain; hills and a fence define the perimeter. Content includes 18 configured sites, farms, fields, neem-style tree LODs, irrigation water, a temple exterior, tea/market stalls, houses, grocery shops, a garage, fuel canopy/pumps, bus shelter and marked parking.
+
+The committed scene has a wired `WorldBootstrap` root. It builds the real Terrain/collider and original geometry at runtime if no materialized content exists. **World → Materialize Terrain and World Scene** writes actual native geometry/Terrain assets in Unity for scene editing and build-time stripping/static batching. It does not delete/rebuild existing materialized edits. Parametric environment prefabs and their resource catalog are already committed. Native occlusion is an explicit optional bake, not a fabricated data file.
+
+Day/night uses the existing saved clock, one directional sun/moon approximation, custom URP sky transitions, ambient/fog and emissive street bulbs. Clear/haze/overcast modes transition over up to 35 seconds; there are no rain particles or wet-surface simulation yet. Original synthesized wind/bird/cricket-style loops crossfade; they are not realistic field recordings. Use **World → Play Mode QA** menus to inspect time/weather once the world is running.
+
+Materials use original rough albedo textures; architecture/vegetation remains procedural placeholder art requiring visual review. Terrain GPU instancing, house/tree LOD, shared/instancing-enabled materials, native static flags and ETC2 texture import settings are implemented. Sustained 30 FPS, occlusion benefit and final realistic art quality are not verified. Full world/inventory/property/vehicle persistence is still later-phase work.
 
 ## Folder architecture
 
@@ -51,7 +61,7 @@ Assets/
     Audio/
     Animations/
     Prefabs/{Player,Vehicles,NPCs,Environment,UI}/
-    Scenes/                         Bootstrap, MainMenu, TestArea
+    Scenes/                         Bootstrap, MainMenu, TestArea, SaanjhValley
     Scripts/
       Core/                         composition, input, scenes, preview/config
       Player/                       actor registration and teleport boundary
@@ -72,7 +82,7 @@ Empty future-content folders deliberately contain `.gitkeep`; no empty manager s
 
 ## Foundation systems
 
-| System | Implemented Phase 1 responsibility |
+| System | Current responsibility |
 |---|---|
 | GameManager | Single composition/lifetime root; duplicate-root rejection, startup, pause/focus behavior and session orchestration |
 | SceneManagerController | Validated asynchronous scene loading, progress and overlapping-request protection |
@@ -83,9 +93,9 @@ Empty future-content folders deliberately contain `.gitkeep`; no empty manager s
 | SaveManager | Versioned foundation snapshot, JSON/checksum validation, temp-write/replace, backup recovery and invalid-write rejection |
 | MissionManager | Definition registry, start/progress/complete state machine, copied snapshots and one-time validated reward |
 | EconomyManager | Validated credit/spend, no negative balances or integer overflow, balance-change event |
-| WorldManager | Validated, wrapping configurable world clock that advances only during play |
+| WorldManager | Existing wrapping world clock; WorldEnvironment consumes it for sun, sky, ambient/fog, weather transitions and day/night audio |
 
-These are functional foundation services, **not** claims of finished game content. Phase 2 adds sample dialogue, doors, shopping, a pickup, vehicle inspection and a real jump-based controls tutorial. Full mission activities, day/night/weather and player/vehicle persistence belong to later phases. No third-party character/animation assets are bundled. Save checksums detect corruption, not deliberate cheating.
+These are functional foundation services, **not** claims of finished game content. Phase 2 adds sample dialogue, doors, shopping, a pickup, vehicle inspection and a real jump-based controls tutorial. Full mission content, advanced rain/weather simulation and coherent player/inventory/property/vehicle persistence belong to later phases. No third-party character/animation assets are bundled. Save checksums detect corruption, not deliberate cheating.
 
 `Resources/FoundationSettings.asset` configures frame cap, wallet, time, audio and scene names. `Resources/PlayerDefinition.asset` references `Prefabs/Player/SheruPlayer.prefab`; `ScriptableObjects/PlayerControllerSettings.asset` tunes movement and camera. `MissionDefinition` is a ScriptableObject definition type; runtime progress lives separately. See [architecture](docs/PHASE_1_ARCHITECTURE.md) and [test status](docs/PHASE_1_STATUS.md).
 
@@ -95,7 +105,8 @@ These are functional foundation services, **not** claims of finished game conten
 2. Run **Apply Project Configuration**, then **Switch To Android**. Missing Android support fails explicitly. Allow reimport/domain reload to finish.
 3. Run **Validate Foundation** and the tests below.
 4. Run **Build Development APK**. It builds enabled scenes in order (Bootstrap first) to `Builds/SheruBhai-Development.apk`, or throws on build failure. Output is ignored by Git.
-5. Install via Unity Build and Run or `adb install -r Builds/SheruBhai-Development.apk` with USB debugging enabled. Capture logs and verify menu → TestArea → pause → save → quit/relaunch → continue.
+   The build command first materializes SaanjhValley into native scene geometry/Terrain assets. For scene editing, run **Sheru Bhai → World → Materialize Terrain and World Scene** yourself. This is idempotent and preserves other open scenes. Review/commit Unity-generated Terrain/scene changes; no native Terrain binary has been fabricated in this sandbox. For actual occlusion data, save all open scenes and run **World → Bake Native Occlusion** separately. Until baked, the scene uses normal frustum culling/LOD but no claimed baked occlusion benefit.
+5. Install via Unity Build and Run or `adb install -r Builds/SheruBhai-Development.apk` with USB debugging enabled. Capture logs and verify menu → village spawn → walk to town → interactions → pause → save → quit/relaunch → continue.
 6. For a future release, use Android Build Profiles/Player Publishing Settings, a private keystore outside Git and an AAB. The development command is not a store-release/signing pipeline. No signing credentials are required or stored here.
 
 Batch build on a licensed machine (adjust the Editor path):
@@ -115,6 +126,7 @@ The game requests **30 FPS**. The mobile pipeline disables HDR, extra per-pixel 
 python3 -m venv .venv
 .venv/bin/pip install -r tools/requirements-validation.txt
 .venv/bin/python tools/validate_foundation.py
+.venv/bin/python tools/validate_world_assets.py
 git diff --check
 ```
 
@@ -122,7 +134,7 @@ Checks parse every C# syntax tree; validate JSON and serialized YAML, metadata u
 
 ### Unity tests (mandatory, not yet executed here)
 
-Use **Window → General → Test Runner** → EditMode → Run All, then PlayMode → Run All. Test sources cover wallet validation/overflow, one-time mission rewards, restore isolation, clock rollover, valid/invalid/corrupt saves and backup preservation; integration tests exercise bootstrap services, duplicate rejection, scene transitions, player registration, pause and mobile-input reset. Phase 2 adds animation-state selection, motor speed/jump/grounding/collision/recovery, orbit collision, synthetic multi-pointer controls, occlusion and sample-interaction tests. All Unity tests remain unexecuted in this environment. PlayMode tests reset persistent managers and load foundation scenes; run them in a clean test session.
+Use **Window → General → Test Runner** → EditMode → Run All, then PlayMode → Run All. Test sources cover wallet validation/overflow, one-time mission rewards, restore isolation, clock rollover, valid/invalid/corrupt saves and backup preservation; integration tests exercise bootstrap services, duplicate rejection, scene transitions, player registration, pause and mobile-input reset. Phase 2 adds animation-state selection, motor speed/jump/grounding/collision/recovery, orbit collision, synthetic multi-pointer controls, occlusion and sample-interaction tests. Phase 3 adds catalog/height/weather tests and native Terrain/physical route/house/lighting tests. All Unity tests remain unexecuted in this environment. PlayMode tests reset persistent managers and load foundation scenes; run them in a clean test session.
 
 ```sh
 "$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform EditMode \
@@ -135,6 +147,6 @@ Save location: `Application.persistentDataPath/foundation-save.json`, plus `.bak
 
 ## Delivery status and asset policy
 
-The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phase 2 was explicitly authorized while Phase 1 Editor/device validation was still pending. Neither phase is acceptance-complete; do not advance to Phase 3 until both validation gates pass and you authorize it.
+The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–3 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark the phases complete or advance to Phase 4 without the required validation and your instruction.
 
-All included test/character geometry and procedural animation are original Unity primitive/transform compositions; no downloaded models, textures, animation clips, sound or music are present. The male placeholder is not a production-realistic skinned character or mocap animation set. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.
+All included geometry, textures, procedural animation, sky shader and synthesized ambience are original project definitions; no downloaded character/map/texture/audio packs are present. Phase 3 adds six original 256 px textures and two original 8-second synthesized ambience loops, with reproducible generation source. The male placeholder is not a production-realistic skinned character or mocap animation set. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.

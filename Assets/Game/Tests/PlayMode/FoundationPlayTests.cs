@@ -24,7 +24,7 @@ namespace SheruBhai.Tests
             new GameObject("Duplicate bootstrap test").AddComponent<GameManager>();
             yield return null;
             Assert.AreEqual(1, Object.FindObjectsByType<GameManager>(FindObjectsSortMode.None).Length);
-            game.NewGame(); yield return WaitForScene("TestArea"); yield return null;
+            game.NewGame(); yield return WaitForScene(game.Settings.worldScene); yield return null;
             Assert.AreSame(game, GameManager.Instance); Assert.NotNull(game.Players.Current);
             Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length);
             Assert.AreEqual(GameState.Playing, game.State); Assert.IsTrue(game.Input.GameplayEnabled);
@@ -54,7 +54,7 @@ namespace SheruBhai.Tests
         private static IEnumerator WaitForScene(string scene)
         {
             float deadline = Time.realtimeSinceStartup + 15f;
-            while (SceneManager.GetActiveScene().name != scene && Time.realtimeSinceStartup < deadline) yield return null;
+            while ((SceneManager.GetActiveScene().name != scene || (GameManager.Instance != null && GameManager.Instance.Scenes.IsLoading)) && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.AreEqual(scene, SceneManager.GetActiveScene().name, "Scene load timeout");
         }
     }

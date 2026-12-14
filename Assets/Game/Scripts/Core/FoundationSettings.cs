@@ -11,6 +11,6 @@ namespace SheruBhai.Core
         [Min(1f)] public float dayLengthMinutes = 24f;
         [Range(0f, 1f)] public float masterVolume = 0.8f;
         public string mainMenuScene = "MainMenu";
-        public string worldScene = "TestArea";
+        public string worldScene = "SaanjhValley";
     }
 }

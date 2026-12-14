@@ -52,9 +52,9 @@ for path in (ROOT/'Assets').rglob('*'):
     check(Path(str(path)+'.meta').exists(), f'Missing .meta: {path}')
 
 # Unity package-owned source GUIDs cross-checked against Unity Graphics 6000.0/staging.
-external_guids = {'bf2edee5c58d82540a51f03df9d42094', 'de640fe3d0db1804a85f9fc8f5cadab6', '933532a4fcc9baf4fa0491de14d08ed7'}
+external_guids = {'bf2edee5c58d82540a51f03df9d42094', 'de640fe3d0db1804a85f9fc8f5cadab6', '933532a4fcc9baf4fa0491de14d08ed7', '69c1f799e772cb6438f56c23efccb782', '0000000000000000e000000000000000', '0000000000000000f000000000000000'}
 assets = [*(ROOT/'Assets').rglob('*.prefab'), *(ROOT/'Assets').rglob('*.unity'), *(ROOT/'Assets').rglob('*.asset'),
-          *(ROOT/'Assets').rglob('*.mat'), *(ROOT/'ProjectSettings').glob('*.asset')]
+          *(ROOT/'Assets').rglob('*.terrainlayer'), *(ROOT/'Assets').rglob('*.mat'), *(ROOT/'ProjectSettings').glob('*.asset')]
 for path in assets:
     try:
         unity_yaml(path)
@@ -68,7 +68,7 @@ for path in assets:
         check(guid in guids or guid in external_guids, f'Unresolved GUID {guid} in {path}')
 
 build = unity_yaml(ROOT/'ProjectSettings/EditorBuildSettings.asset')[0]['EditorBuildSettings']
-check([Path(x['path']).stem for x in build['m_Scenes']] == ['Bootstrap','MainMenu','TestArea'], 'Wrong scene order')
+check([Path(x['path']).stem for x in build['m_Scenes']] == ['Bootstrap','MainMenu','TestArea','SaanjhValley'], 'Wrong scene order')
 for scene in build['m_Scenes']:
     check(scene['enabled'] == 1 and (ROOT/scene['path']).exists(), 'Disabled/missing scene')
 settings = unity_yaml(ROOT/'ProjectSettings/ProjectSettings.asset')[0]['PlayerSettings']
@@ -88,6 +88,15 @@ if prefab.exists():
         check(text.count(meta['guid']) == 1, 'Player prefab component missing/duplicated: ' + path)
     check('m_Height: 1.9' in text and 'm_MinMoveDistance: 0' in text, 'Player collider geometry mismatch')
 check('DefaultExecutionOrder(1000)' in (ROOT/'Assets/Game/Scripts/Core/InputFrameEnd.cs').read_text(), 'Transient input must survive camera LateUpdate')
+world = unity_yaml(ROOT/'Assets/Game/Resources/World/SaanjhValley.asset')[0]['MonoBehaviour']
+check(len(world['sites']) >= 16, 'World landmarks missing')
+check(len({site['id'] for site in world['sites']}) == len(world['sites']), 'Duplicate landmark IDs')
+check(set(range(10)) <= {site['kind'] for site in world['sites']}, 'A requested location category is missing')
+check(world['spawn']['z'] < -45, 'Player must start in village')
+check(all(abs(s['position']['x']) < 100 and abs(s['position']['z']) < 130 for s in world['sites']), 'Location outside flat playable area')
+check('Terrain.CreateTerrainGameObject' in (ROOT/'Assets/Game/Scripts/World/WorldBootstrap.cs').read_text(), 'Native Terrain integration missing')
+check('StaticOcclusionCulling.Compute()' in (ROOT/'Assets/Game/Editor/WorldSceneTools.cs').read_text(), 'Native occlusion bake tooling missing')
+check((ROOT/'Assets/Game/Art/Shaders/SaanjhSky.shader').exists(), 'World sky shader missing')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']
 for name in required:

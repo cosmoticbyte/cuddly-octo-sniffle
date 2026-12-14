@@ -1,5 +1,7 @@
 # Phase 2 — player character and mobile controls
 
+> Historical Phase 2 snapshot. New Game now targets SaanjhValley (Phase 3); TestArea is preserved for controller regression tests. Current cumulative environment status: PHASE_3_SAANJH_VALLEY.md.
+
 Date: 2026-12-14
 Status: **Source/assets implemented and statically checked. Unity compile, PlayMode and Android acceptance NOT RUN.**
 

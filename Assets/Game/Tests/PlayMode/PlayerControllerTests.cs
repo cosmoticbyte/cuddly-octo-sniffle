@@ -24,11 +24,11 @@ namespace SheruBhai.Tests
             yield return null;
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             float deadline = Time.realtimeSinceStartup + 15f;
-            while (SceneManager.GetActiveScene().name != "MainMenu" && Time.realtimeSinceStartup < deadline) yield return null;
+            while ((SceneManager.GetActiveScene().name != "MainMenu" || (GameManager.Instance != null && GameManager.Instance.Scenes.IsLoading)) && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             game = GameManager.Instance;
             game.Input.LookSensitivity = 1f;
-            game.NewGame();
+            yield return game.Scenes.Load("TestArea");
             deadline = Time.realtimeSinceStartup + 15f;
             while (SceneManager.GetActiveScene().name != "TestArea" && Time.realtimeSinceStartup < deadline) yield return null;
             yield return null;
