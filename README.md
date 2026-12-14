@@ -93,6 +93,9 @@ ProjectSettings/
 
 ## 6. Building for Android
 
+Full step-by-step guide (test APK → signed release → Google Play / Play
+Protect reality check): **[BUILD_AND_RELEASE.md](BUILD_AND_RELEASE.md)**.
+
 1. `File → Build Settings → Android` (already switched by Step 1).
 2. Development build: **Build** → `.apk`.
 3. Release: switch to **App Bundle (AAB)** (`EditorUserBuildSettings.buildAppBundle`),

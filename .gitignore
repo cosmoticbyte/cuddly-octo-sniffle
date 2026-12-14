@@ -41,3 +41,8 @@ crashlytics-build.properties
 # Never commit APK/AAB builds
 *.apk
 *.aab
+
+# Never commit signing keys
+*.keystore
+*.jks
+*.keystore.name
