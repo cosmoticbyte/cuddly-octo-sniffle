@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd557ceac04655e588c730f5ac1fe3cc, type: 3}
+  m_Name: KiranaShop
+  m_EditorClassIdentifier:
+  shopId: peepalgaon.kirana
+  shopName: Peepalgaon Kirana
+  items:
+  - id: masala_chai
+    displayName: Masala Chai
+    description: Hot spiced village tea (Energy +15, Water +20)
+    price: 10
+    energyRestore: 15
+    hungerRestore: 0
+    thirstRestore: 20
+  - id: drinking_water
+    displayName: Drinking Water
+    description: Cool earthen-pot bottle (Water +40)
+    price: 20
+    energyRestore: 5
+    hungerRestore: 0
+    thirstRestore: 40
+  - id: masala_biscuits
+    displayName: Masala Biscuits
+    description: Crisp tea-time snack pack (Food +20)
+    price: 15
+    energyRestore: 5
+    hungerRestore: 20
+    thirstRestore: 0
+  - id: poha_plate
+    displayName: Poha Plate
+    description: Fresh spiced poha with peanuts (Food +35, Energy +10)
+    price: 25
+    energyRestore: 10
+    hungerRestore: 35
+    thirstRestore: 0
+  - id: rice_sack
+    displayName: Rice Sack (2 kg)
+    description: Local Saanjh Valley grain bag (Food +50)
+    price: 45
+    energyRestore: 5
+    hungerRestore: 50
+    thirstRestore: 0

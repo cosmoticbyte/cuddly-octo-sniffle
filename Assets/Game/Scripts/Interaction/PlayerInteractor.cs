@@ -27,8 +27,9 @@ namespace SheruBhai.Interaction
             if (context == null) return;
             Target = null;
             Vector3 origin = transform.position + Vector3.up;
-            int count = Physics.OverlapSphereNonAlloc(origin, range, candidates, ~0, QueryTriggerInteraction.Ignore);
-            var found = count == candidates.Length ? Physics.OverlapSphere(origin, range, ~0, QueryTriggerInteraction.Ignore) : candidates;
+            float scanRadius = Mathf.Max(range, 3.6f);
+            int count = Physics.OverlapSphereNonAlloc(origin, scanRadius, candidates, ~0, QueryTriggerInteraction.Ignore);
+            var found = count == candidates.Length ? Physics.OverlapSphere(origin, scanRadius, ~0, QueryTriggerInteraction.Ignore) : candidates;
             if (found != candidates) count = found.Length;
             float best = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
@@ -50,7 +51,11 @@ namespace SheruBhai.Interaction
             Scan();
             return result;
         }
-        private bool InReach(Interactable target) => (target.InteractionPoint - (transform.position + Vector3.up)).sqrMagnitude <= range * range;
+        private bool InReach(Interactable target)
+        {
+            float effective = target.CustomRange > 0f ? target.CustomRange : range;
+            return (target.InteractionPoint - (transform.position + Vector3.up)).sqrMagnitude <= effective * effective;
+        }
         private bool HasLineOfSight(Interactable candidate)
         {
             Vector3 origin = transform.position + Vector3.up * 1.25f;

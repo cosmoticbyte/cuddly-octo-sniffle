@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8802be36a1e25bb4a688d71fc05b371d, type: 3}
+  m_Name: LifeSimulationSettings
+  m_EditorClassIdentifier:
+  startingEnergy: 100
+  startingHunger: 85
+  startingThirst: 85
+  energyDrainPerGameHour: 4.2
+  sprintExtraEnergyDrainPerSecond: 1.6
+  hungerDrainPerGameHour: 3.5
+  thirstDrainPerGameHour: 4.8
+  sleepDurationHours: 7
+  sleepEnergyRestore: 100
+  sleepHungerCost: 12
+  sleepThirstCost: 15
+  lowEnergyThreshold: 20
+  lowEnergySpeedMultiplier: 0.72

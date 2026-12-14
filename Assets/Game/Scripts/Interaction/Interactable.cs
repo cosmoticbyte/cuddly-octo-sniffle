@@ -20,6 +20,7 @@ namespace SheruBhai.Interaction
         public string displayName = "Object";
         public Vector3 localPromptPoint = Vector3.up;
         public Vector3 InteractionPoint => transform.TransformPoint(localPromptPoint);
+        public virtual float CustomRange => 0f;
         public virtual string Prompt => "Use " + displayName;
         public virtual bool CanInteract(InteractionContext context) => isActiveAndEnabled && context.Actor != null;
         public abstract bool Interact(InteractionContext context);

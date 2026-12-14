@@ -4,6 +4,7 @@ using SheruBhai.Core;
 using SheruBhai.Interaction;
 using SheruBhai.Player;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace SheruBhai.Vehicle
 {
@@ -105,6 +106,15 @@ namespace SheruBhai.Vehicle
                 interactable.displayName = definition.vehicleName;
                 interactable.localPromptPoint = new Vector3(0f, 0.95f, 0f);
             }
+
+            // Carve NavMesh while parked so walking NPCs smoothly steer around the motorcycle.
+            var obstacle = GetComponent<NavMeshObstacle>();
+            if (obstacle == null) obstacle = gameObject.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.center = new Vector3(0f, 0.58f, 0f);
+            obstacle.size = new Vector3(0.85f, 1.1f, 2.05f);
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = true;
 
             spawnPosition = lastSafePosition = transform.position;
             spawnRotation = lastSafeRotation = transform.rotation;

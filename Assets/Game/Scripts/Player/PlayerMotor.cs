@@ -76,7 +76,10 @@ namespace SheruBhai.Player
             if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
             forward.Normalize();
             Vector3 direction = forward * move.y + Vector3.Cross(Vector3.up, forward) * move.x;
-            float maximumSpeed = input.SprintHeld ? settings.sprintSpeed : input.RunHeld ? settings.runSpeed : settings.walkSpeed;
+            float tiredness = GameManager.Instance != null && GameManager.Instance.Needs != null
+                ? GameManager.Instance.Needs.SpeedMultiplier
+                : 1f;
+            float maximumSpeed = (input.SprintHeld ? settings.sprintSpeed : input.RunHeld ? settings.runSpeed : settings.walkSpeed) * tiredness;
             Vector3 desired = direction * maximumSpeed;
             float acceleration = desired.sqrMagnitude < horizontal.sqrMagnitude ? settings.deceleration : settings.acceleration;
             horizontal = Vector3.MoveTowards(horizontal, desired, acceleration * (Grounded ? 1f : settings.airControl) * dt);

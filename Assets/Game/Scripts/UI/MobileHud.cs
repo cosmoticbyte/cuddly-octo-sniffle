@@ -17,7 +17,7 @@ namespace SheruBhai.UI
         private readonly Sprite circle, rounded;
         private readonly Texture2D circleTexture, roundedTexture;
         private readonly GameObject onFootGroup, vehicleGroup;
-        private readonly Text wallet, prompt, movement;
+        private readonly Text wallet, needsText, prompt, movement;
         private readonly Text speedText, vehicleStatusText, vehicleTitleText;
         private readonly RectTransform speedBarFill;
         private readonly Image interactImage, engineImage;
@@ -29,7 +29,7 @@ namespace SheruBhai.UI
         private PlayerInteractor interactor;
         private PlayerMotor motor;
         private WorldBootstrap world;
-        private int lastBalance = int.MinValue, lastMinute = -1;
+        private int lastBalance = int.MinValue, lastMinute = -1, lastEnergy = -1, lastHunger = -1, lastThirst = -1;
         private const float SpeedBarMaxWidth = 244f;
 
         public MobileHud(GameManager owner, Transform parent, Font uiFont)
@@ -44,10 +44,11 @@ namespace SheruBhai.UI
             look.rectTransform.offsetMin = look.rectTransform.offsetMax = Vector2.zero;
             look.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, TouchControlKind.Look);
 
-            var title = Image("Identity", root, new Vector2(28, -24), new Vector2(250, 76), new Vector2(0, 1), new Vector2(0, 1), panel, rounded);
+            var title = Image("Identity", root, new Vector2(28, -20), new Vector2(286, 98), new Vector2(0, 1), new Vector2(0, 1), panel, rounded);
             title.rectTransform.pivot = new Vector2(0, 1);
-            Text(title.transform, "SHERU BHAI", new Vector2(14, -8), new Vector2(220, 28), 22, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
-            wallet = Text(title.transform, "", new Vector2(14, -38), new Vector2(220, 24), 18, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            Text(title.transform, "SHERU BHAI", new Vector2(14, -8), new Vector2(258, 26), 21, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            wallet = Text(title.transform, "", new Vector2(14, -36), new Vector2(258, 24), 17, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            needsText = Text(title.transform, "", new Vector2(14, -64), new Vector2(258, 22), 14, new Color(0.78f, 0.90f, 0.86f, 0.95f), new Vector2(0, 1), TextAnchor.MiddleLeft);
 
             // On-foot control group (active when walking; hidden while riding)
             onFootGroup = Group("OnFootControls");
@@ -166,13 +167,29 @@ namespace SheruBhai.UI
             if (lastBalance != game.Economy.Balance || minute != lastMinute)
             {
                 lastBalance = game.Economy.Balance; lastMinute = minute;
-                wallet.text = "Rs " + lastBalance + "    " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
+                string period = game.World.Hour >= 6f && game.World.Hour < 19.5f ? "DAY" : "NIGHT";
+                wallet.text = "Rs " + lastBalance + "   " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00") + " " + period;
+            }
+            if (game.Needs != null)
+            {
+                int en = Mathf.RoundToInt(game.Needs.Energy);
+                int fd = Mathf.RoundToInt(game.Needs.Hunger);
+                int wt = Mathf.RoundToInt(game.Needs.Thirst);
+                if (en != lastEnergy || fd != lastHunger || wt != lastThirst)
+                {
+                    lastEnergy = en; lastHunger = fd; lastThirst = wt;
+                    needsText.text = "EN " + en + "% · FD " + fd + "% · WT " + wt + "%";
+                }
             }
 
+            bool overlayOpen = game.UI != null && game.UI.IsOverlayOpen;
             var bike = game.Players.ActiveVehicle as MotorcycleController;
             bool inVehicle = bike != null;
-            if (onFootGroup.activeSelf == inVehicle) onFootGroup.SetActive(!inVehicle);
-            if (vehicleGroup.activeSelf != inVehicle) vehicleGroup.SetActive(inVehicle);
+            bool showOnFoot = !overlayOpen && !inVehicle;
+            bool showVehicle = !overlayOpen && inVehicle;
+            if (onFootGroup.activeSelf != showOnFoot) onFootGroup.SetActive(showOnFoot);
+            if (vehicleGroup.activeSelf != showVehicle) vehicleGroup.SetActive(showVehicle);
+            if (overlayOpen) return;
 
             if (inVehicle)
             {

@@ -15,6 +15,9 @@ namespace SheruBhai.SaveSystem
         public int balance;
         public float hour;
         public float volume;
+        public float energy = 100f;
+        public float hunger = 85f;
+        public float thirst = 85f;
         public List<MissionProgress> missions = new List<MissionProgress>();
     }
 
@@ -98,7 +101,11 @@ namespace SheruBhai.SaveSystem
         public static void Validate(SaveData data)
         {
             if (data == null || data.version != 1 || data.balance < 0 || !Finite(data.hour) || data.hour < 0f || data.hour >= 24f
-                || !Finite(data.volume) || data.volume < 0f || data.volume > 1f || data.missions == null)
+                || !Finite(data.volume) || data.volume < 0f || data.volume > 1f
+                || !Finite(data.energy) || data.energy < 0f || data.energy > 100f
+                || !Finite(data.hunger) || data.hunger < 0f || data.hunger > 100f
+                || !Finite(data.thirst) || data.thirst < 0f || data.thirst > 100f
+                || data.missions == null)
                 throw new InvalidDataException("Unsupported or invalid save data.");
             var ids = new HashSet<string>();
             foreach (var state in data.missions)

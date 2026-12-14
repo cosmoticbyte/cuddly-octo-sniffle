@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using SheruBhai.Interaction;
 using SheruBhai.Mission;
+using SheruBhai.NPC;
 using SheruBhai.Player;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace SheruBhai.World
 {
@@ -17,9 +19,12 @@ namespace SheruBhai.World
         public WorldDefinition Definition => definition;
         public Transform Content => content;
         public Terrain Terrain { get; private set; }
+        public WorldNavMesh NavMeshHost { get; private set; }
         private void Awake()
         {
             Build();
+            Physics.SyncTransforms();
+            BuildRuntimeNavMeshAndNpcs();
             var cameraObject = new GameObject("Main Camera", typeof(UnityEngine.Camera), typeof(AudioListener));
             cameraObject.transform.SetParent(transform, false); cameraObject.tag = "MainCamera";
             var camera = cameraObject.GetComponent<UnityEngine.Camera>(); camera.clearFlags = CameraClearFlags.Skybox;
@@ -28,6 +33,25 @@ namespace SheruBhai.World
             if (player == null || player.prefab == null) throw new InvalidOperationException("Player prefab is missing.");
             Instantiate(player.prefab, definition.spawn, Quaternion.identity, transform);
             Physics.SyncTransforms();
+        }
+        private void BuildRuntimeNavMeshAndNpcs()
+        {
+            NavMeshHost = GetComponent<WorldNavMesh>();
+            if (NavMeshHost == null) NavMeshHost = gameObject.AddComponent<WorldNavMesh>();
+            NavMeshHost.Build(content);
+
+            if (transform.Find("WorldNpcs") != null || definition.npcs == null) return;
+            var npcRoot = new GameObject("WorldNpcs").transform;
+            npcRoot.SetParent(transform, false);
+            foreach (var npcDef in definition.npcs)
+            {
+                if (npcDef == null) continue;
+                var npcObj = new GameObject(npcDef.npcName + " — " + npcDef.role, typeof(NavMeshAgent), typeof(CapsuleCollider), typeof(NpcController));
+                npcObj.transform.SetParent(npcRoot, false);
+                var startPos = npcDef.schedule != null && npcDef.schedule.Length > 0 ? npcDef.schedule[0].position : Vector3.zero;
+                npcObj.transform.position = startPos;
+                npcObj.GetComponent<NpcController>().Initialize(npcDef);
+            }
         }
         public void Build(Func<GameObject, Transform, GameObject> instantiatePrefab = null)
         {
@@ -125,8 +149,26 @@ namespace SheruBhai.World
             {
                 var prefab = factory != null ? factory(definition.housePrefab, root) : Instantiate(definition.housePrefab, root);
                 prefab.transform.localPosition = Vector3.zero; prefab.transform.localRotation = Quaternion.identity;
-                prefab.GetComponent<ModularBuilding>().Build(definition, site.label);
-                if (site.kind == SiteKind.Grocery) Shop(root, new Vector3(0, 0.5f, 1), "rice", 45);
+                prefab.GetComponent<ModularBuilding>().Build(definition, site.id == "village.house.w0" ? "Sheru's Home" : site.label);
+                if (site.kind == SiteKind.Grocery)
+                {
+                    var counter = Part(root, "Kirana shop counter", new Vector3(0, 0.5f, 1), new Vector3(2.8f, 1, 0.8f), definition.wood).AddComponent<ShopCatalogInteractable>();
+                    counter.catalog = definition.kiranaShop; counter.displayName = site.label; counter.localPromptPoint = Vector3.up * 0.45f;
+                    Part(root, "Produce sacks", new Vector3(1.0f, 1.15f, 1f), new Vector3(0.5f, 0.45f, 0.5f), definition.soil, false, PrimitiveType.Sphere);
+                }
+                else if (site.id == "village.house.w0")
+                {
+                    // Sheru's village home: functional charpai bed (sleep) and earthen water matka (freshen up).
+                    var bed = Part(root, "Sheru home charpai bed", new Vector3(1.9f, 0.32f, 1.9f), new Vector3(1.1f, 0.55f, 2.0f), definition.wood);
+                    Part(root, "Bed pillow", new Vector3(1.9f, 0.65f, 2.55f), new Vector3(0.75f, 0.14f, 0.38f), definition.plaster, false);
+                    var sleep = bed.AddComponent<HomeBedInteractable>();
+                    sleep.actionKind = HomeActionKind.SleepBed; sleep.displayName = "Home Charpai"; sleep.localPromptPoint = Vector3.up * 0.5f;
+
+                    var matka = Part(root, "Home water pitcher", new Vector3(-2.1f, 0.55f, 2.3f), new Vector3(0.65f, 0.85f, 0.65f), definition.brick, true, PrimitiveType.Cylinder);
+                    var freshen = matka.AddComponent<HomeBedInteractable>();
+                    freshen.actionKind = HomeActionKind.HomeFreshenUp; freshen.displayName = "Home Matka"; freshen.localPromptPoint = Vector3.up * 0.5f;
+                    WorldGeometry.Label(root, "SLEEP & REST\nInside Sheru's Home", new Vector3(0, 2.45f, -4.22f), 0.05f);
+                }
             }
             else if (site.kind == SiteKind.TeaStall || site.kind == SiteKind.Market)
             {

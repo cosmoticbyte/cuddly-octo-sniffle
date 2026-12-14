@@ -36,3 +36,10 @@ All new vehicle content is original project work, not downloaded third-party mod
 
 - `Raahi125.prefab`, `Raahi125.asset`, `MotorcycleVisuals`: original fictional Indian 125cc commuter motorcycle placeholder built from Unity primitive geometry and shared URP materials. No copyrighted vehicle brand, badge or external mesh is used.
 - `RaahiEngineLoop.wav`, `RaahiEngineStart.wav`, `RaahiImpact.wav`: original 16 kHz mono synthesized PCM audio clips generated deterministically by `tools/generate_vehicle_assets.py` using Python standard library math/DSP. No recorded/licensed sound libraries are redistributed.
+
+## Phase 5 additions (2026-12-14)
+
+All new NPC, dialogue, shop and life-simulation content is original project work:
+
+- `NpcVisual`, `NpcDefinition` assets (`RameshKirana`, `UstadRafiq`, `KamlaChachi`, `HariramKisan`, `SarpanchMeeraDevi`): original fictional character identities, dialogues, schedules and Unity primitive procedural visuals sharing `FoundationLit`. No downloaded NPC models, voice packs or third-party scripts.
+- `KiranaShop.asset`, `GarageShop.asset`, `LifeSimulationSettings.asset`, `CommunityCheck.asset`: original project gameplay data assets.

@@ -35,6 +35,13 @@ MonoBehaviour:
   soilLayer: {fileID: 1953259897, guid: f8c292d2583157e0b932b7733de7291d, type: 2}
   dayAmbience: {fileID: 8300000, guid: b6ea8c66ec2b5c22ac3bb34693252e72, type: 3}
   nightAmbience: {fileID: 8300000, guid: 64755663d380583ea58ce50dbb2a6043, type: 3}
+  kiranaShop: {fileID: 11400000, guid: b40d1d30b1ec5ab288a705dbed44ee6a, type: 2}
+  npcs:
+  - {fileID: 11400000, guid: 652ede95875f5191bad1dee331a032b4, type: 2}
+  - {fileID: 11400000, guid: 3f209998801a532a86ab3e35306de3b8, type: 2}
+  - {fileID: 11400000, guid: 1da6e82281c557c196f5d6a9f85e2c2c, type: 2}
+  - {fileID: 11400000, guid: 521415dcef425c6ab00df6aa1915764c, type: 2}
+  - {fileID: 11400000, guid: a1cd508f86f85ce394895308a20e9a5b, type: 2}
   sites:
   - id: village.house.w0
     label: Peepal Courtyard 1

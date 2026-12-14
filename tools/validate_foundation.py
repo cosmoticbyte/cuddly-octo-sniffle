@@ -109,6 +109,11 @@ if bike_prefab.exists():
 bike_asset = ROOT/'Assets/Game/Resources/Vehicles/Raahi125.asset'
 check(bike_asset.exists(), 'Missing motorcycle definition asset')
 check('motorcyclePrefab' in world and 'vehicleSpawn' in world, 'SaanjhValley missing drivable motorcycle reference/spawn')
+check('kiranaShop' in world and len(world.get('npcs', [])) >= 5, 'SaanjhValley missing Phase 5 shop catalog or 5 NPC definitions')
+check((ROOT/'Assets/Game/Resources/LifeSimulationSettings.asset').exists(), 'Missing LifeSimulationSettings asset')
+check((ROOT/'Assets/Game/Resources/Shops/KiranaShop.asset').exists(), 'Missing KiranaShop asset')
+check((ROOT/'Assets/Game/Resources/Missions/CommunityCheck.asset').exists(), 'Missing CommunityCheck mission asset')
+check('NavMeshBuilder.BuildNavMeshData' in (ROOT/'Assets/Game/Scripts/World/WorldNavMesh.cs').read_text(), 'Runtime NavMeshBuilder integration missing')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']
 for name in required:

@@ -1,5 +1,7 @@
 using System;
 using SheruBhai.Core;
+using SheruBhai.Economy;
+using SheruBhai.Inventory;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -14,9 +16,14 @@ namespace SheruBhai.UI
         private readonly RectTransform safeArea;
         private readonly Text message;
         private readonly MobileHud mobileHud;
+        private readonly DialoguePanel dialoguePanel;
+        private readonly ShopPanel shopPanel;
         private readonly Font font;
         private readonly GameObject eventObject;
         private float messageUntil;
+        public DialoguePanel Dialogue => dialoguePanel;
+        public ShopPanel Shop => shopPanel;
+        public bool IsOverlayOpen => dialoguePanel.IsOpen || shopPanel.IsOpen;
         public UIManager(GameManager game, Transform parent)
         {
             this.game = game;
@@ -52,10 +59,31 @@ namespace SheruBhai.UI
             hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(safeArea, false); Stretch(hud.GetComponent<RectTransform>());
             mobileHud = new MobileHud(game, hud.transform, font);
+            dialoguePanel = new DialoguePanel(safeArea, font, _ => SyncOverlayState());
+            shopPanel = new ShopPanel(safeArea, font, _ => SyncOverlayState());
             message = Label(safeArea, "", 250, 19);
             message.rectTransform.sizeDelta = new Vector2(650, 80);
             game.StateChanged += Refresh;
         }
+        public void OpenDialogue(DialogueSession session)
+        {
+            if (session == null) return;
+            if (shopPanel.IsOpen) shopPanel.Close();
+            dialoguePanel.Open(session);
+        }
+        public void OpenShop(ShopCatalog catalog, PlayerInventory inventory, Action onClosed = null)
+        {
+            if (catalog == null) return;
+            if (dialoguePanel.IsOpen) dialoguePanel.Close();
+            shopPanel.Open(catalog, game.Economy, inventory, game.Needs, onClosed);
+        }
+        public void CloseOverlays()
+        {
+            if (dialoguePanel.IsOpen) dialoguePanel.Close();
+            if (shopPanel.IsOpen) shopPanel.Close();
+            SyncOverlayState();
+        }
+        private void SyncOverlayState() => game.Input.SetUiOverlayOpen(IsOverlayOpen);
         private GameObject Panel(string name)
         {
             var panel = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -95,6 +123,7 @@ namespace SheruBhai.UI
         }
         private void Refresh(GameState state)
         {
+            if (state != GameState.Playing) CloseOverlays();
             menu.SetActive(state == GameState.MainMenu);
             pause.SetActive(state == GameState.Paused);
             hud.SetActive(state == GameState.Playing);

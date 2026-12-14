@@ -49,6 +49,16 @@ namespace SheruBhai.Mission
             Changed?.Invoke();
             return true;
         }
+        public bool TryGetState(string id, out MissionProgress state)
+        {
+            if (id != null && states.TryGetValue(id, out var existing))
+            {
+                state = existing.Copy();
+                return true;
+            }
+            state = null;
+            return false;
+        }
         public List<MissionProgress> Capture()
         {
             var result = new List<MissionProgress>();

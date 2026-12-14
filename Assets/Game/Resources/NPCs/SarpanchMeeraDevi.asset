@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af0562603339539498a48de671d56916, type: 3}
+  m_Name: SarpanchMeeraDevi
+  m_EditorClassIdentifier:
+  id: npc.mission.sarpanch
+  npcName: Sarpanch Meera Devi
+  role: 4
+  interactionRange: 3.0
+  walkSpeed: 1.65
+  shirtColor: {r: 0.14, g: 0.42, b: 0.4, a: 1}
+  trouserColor: {r: 0.12, g: 0.34, b: 0.32, a: 1}
+  skinColor: {r: 0.5, g: 0.32, b: 0.2, a: 1}
+  accentColor: {r: 0.95, g: 0.74, b: 0.28, a: 1}
+  schedule:
+  - startHour: 6
+    endHour: 11
+    activityLabel: Morning Village Rounds
+    position: {x: -6.5, y: 0, z: -107}
+    facingYaw: 90
+    wanderRadius: 2.2
+  - startHour: 11
+    endHour: 15.5
+    activityLabel: Village Lane Check
+    position: {x: -9.0, y: 0, z: -96}
+    facingYaw: 0
+    wanderRadius: 2.2
+  - startHour: 15.5
+    endHour: 19.5
+    activityLabel: Evening Road Briefing
+    position: {x: -6.5, y: 0, z: -114}
+    facingYaw: 90
+    wanderRadius: 2.0
+  - startHour: 19.5
+    endHour: 6
+    activityLabel: Night Rest at Courtyard
+    position: {x: -15.5, y: 0, z: -93}
+    facingYaw: 90
+    wanderRadius: 0.0
+  greetingLines:
+  - "Namaste Sheru. Peepalgaon and Saanjh Bazaar depend on neighbours looking out for each other."
+  - "Use your Raahi 125 or walk the village lane to stay connected with everyone."
+  nightLines:
+  - "Good evening Sheru. Everything is peaceful across Peepalgaon tonight."
+  - "Get some rest at home and check in again tomorrow morning."
+  mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
+  advancesMissionOnTalk: 0
+  missionOfferLines:
+  - "Namaste Sheru! I need someone trustworthy to check on our village work today."
+  - "Please speak with Ramesh Kirana at the grocery shop and Hariram Kisan near the fields."
+  - "I will pay Rs 150 from the panchayat errand fund once you check in with both of them."
+  missionActiveLines:
+  - "Keep going, Sheru. Speak with both Ramesh Kirana and Hariram Kisan to complete Gaon Ki Baatcheet."
+  - "You can check Ramesh near Peepalgaon Kirana and Hariram along the working field plots."
+  missionCompleteLines:
+  - "Bahut badhiya, Sheru! Both Ramesh and Hariram sent word—your Rs 150 reward has been credited."
+  - "Peepalgaon is lucky to have dependable help like you."
+  shopCatalog: {fileID: 0}

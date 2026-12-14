@@ -1,4 +1,6 @@
 using System;
+using SheruBhai.Economy;
+using SheruBhai.NPC;
 using UnityEngine;
 
 namespace SheruBhai.World
@@ -22,14 +24,25 @@ namespace SheruBhai.World
         public Material plaster, brick, roof, road, soil, foliage, wood, water, metal, emissive, terrainMaterial, sky;
         public TerrainLayer grassLayer, soilLayer;
         public AudioClip dayAmbience, nightAmbience;
+        public ShopCatalog kiranaShop;
+        public NpcDefinition[] npcs;
         public WorldSite[] sites;
         public void Validate()
         {
             if (housePrefab == null || treePrefab == null || motorcyclePrefab == null || plaster == null || brick == null || roof == null || road == null
                 || soil == null || foliage == null || wood == null || water == null || metal == null || emissive == null
                 || terrainMaterial == null || sky == null || grassLayer == null || soilLayer == null
-                || dayAmbience == null || nightAmbience == null || sites == null)
-                throw new InvalidOperationException("Saanjh world definition has missing prefab/material/TerrainLayer/audio references.");
+                || dayAmbience == null || nightAmbience == null || kiranaShop == null
+                || npcs == null || npcs.Length < 5 || sites == null)
+                throw new InvalidOperationException("Saanjh world definition has missing prefab/material/TerrainLayer/audio/shop/NPC references.");
+            kiranaShop.Validate();
+            var npcIds = new System.Collections.Generic.HashSet<string>();
+            foreach (var npc in npcs)
+            {
+                if (npc == null) throw new InvalidOperationException("Null NPC definition in world catalog.");
+                npc.Validate();
+                if (!npcIds.Add(npc.id)) throw new InvalidOperationException("Duplicate NPC ID: " + npc.id);
+            }
             var ids = new System.Collections.Generic.HashSet<string>();
             foreach (var site in sites)
                 if (site == null || string.IsNullOrWhiteSpace(site.id) || !ids.Add(site.id)

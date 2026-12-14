@@ -16,42 +16,44 @@ namespace SheruBhai.Core
 
         public bool GameplayEnabled { get; private set; }
         public bool InVehicle { get; private set; }
+        public bool UiOverlayOpen { get; private set; }
+        private bool CanControl => GameplayEnabled && !UiOverlayOpen;
 
-        // On-foot inputs are strictly suppressed while InVehicle is true (mutual exclusivity).
-        public Vector2 Move => GameplayEnabled && !InVehicle ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove, 1f) : Vector2.zero;
+        // On-foot inputs are strictly suppressed while InVehicle or UiOverlayOpen is true.
+        public Vector2 Move => CanControl && !InVehicle ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove, 1f) : Vector2.zero;
         private float lookSensitivity = 1f;
         public float LookSensitivity
         {
             get => lookSensitivity;
             set => lookSensitivity = float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Clamp(value, 0.3f, 3f);
         }
-        public Vector2 Look => GameplayEnabled
+        public Vector2 Look => CanControl
             ? (Mouse.current != null && Mouse.current.rightButton.isPressed ? look.ReadValue<Vector2>() * 0.12f : Vector2.zero) + mobileLook
             : Vector2.zero;
-        public bool RunHeld => GameplayEnabled && !InVehicle && (run.IsPressed() || mobileRun || mobileMove.sqrMagnitude > 0.4225f);
-        public bool SprintHeld => GameplayEnabled && !InVehicle && (sprint.IsPressed() || mobileSprint);
-        public bool JumpPressed => GameplayEnabled && !InVehicle && (jump.WasPressedThisFrame() || mobileJump);
-        public bool InteractPressed => GameplayEnabled && !InVehicle && (interact.WasPressedThisFrame() || mobileInteract);
+        public bool RunHeld => CanControl && !InVehicle && (run.IsPressed() || mobileRun || mobileMove.sqrMagnitude > 0.4225f);
+        public bool SprintHeld => CanControl && !InVehicle && (sprint.IsPressed() || mobileSprint);
+        public bool JumpPressed => CanControl && !InVehicle && (jump.WasPressedThisFrame() || mobileJump);
+        public bool InteractPressed => CanControl && !InVehicle && (interact.WasPressedThisFrame() || mobileInteract);
         public bool PausePressed => pause.WasPressedThisFrame();
 
-        // Vehicle inputs are active ONLY while GameplayEnabled && InVehicle.
-        public float VehicleThrottle => GameplayEnabled && InVehicle
+        // Vehicle inputs are active ONLY while CanControl && InVehicle.
+        public float VehicleThrottle => CanControl && InVehicle
             ? Mathf.Clamp01(Mathf.Max(vehicleThrottle.ReadValue<float>(), mobileGas ? 1f : 0f))
             : 0f;
-        public float VehicleBrake => GameplayEnabled && InVehicle
+        public float VehicleBrake => CanControl && InVehicle
             ? Mathf.Clamp01(Mathf.Max(vehicleBrake.ReadValue<float>(), mobileBrake ? 1f : 0f))
             : 0f;
         public float VehicleSteer
         {
             get
             {
-                if (!GameplayEnabled || !InVehicle) return 0f;
+                if (!CanControl || !InVehicle) return 0f;
                 float mobile = (mobileSteerRight ? 1f : 0f) - (mobileSteerLeft ? 1f : 0f);
                 return Mathf.Clamp(vehicleSteer.ReadValue<float>() + mobile, -1f, 1f);
             }
         }
-        public bool VehicleExitPressed => GameplayEnabled && InVehicle && (interact.WasPressedThisFrame() || mobileVehicleExit);
-        public bool VehicleEnginePressed => GameplayEnabled && InVehicle && (vehicleEngine.WasPressedThisFrame() || mobileVehicleEngine);
+        public bool VehicleExitPressed => CanControl && InVehicle && (interact.WasPressedThisFrame() || mobileVehicleExit);
+        public bool VehicleEnginePressed => CanControl && InVehicle && (vehicleEngine.WasPressedThisFrame() || mobileVehicleEngine);
 
         public InputManager()
         {
@@ -97,6 +99,12 @@ namespace SheruBhai.Core
         {
             if (InVehicle == inVehicle) return;
             InVehicle = inVehicle;
+            ResetMobile();
+        }
+        public void SetUiOverlayOpen(bool open)
+        {
+            if (UiOverlayOpen == open) return;
+            UiOverlayOpen = open;
             ResetMobile();
         }
         // Owned touch UI pointers feed this boundary before PlayerMotor / MotorcycleController update.

@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af0562603339539498a48de671d56916, type: 3}
+  m_Name: HariramKisan
+  m_EditorClassIdentifier:
+  id: npc.farmer.hariram
+  npcName: Hariram Kisan
+  role: 3
+  interactionRange: 3.0
+  walkSpeed: 1.6
+  shirtColor: {r: 0.88, g: 0.85, b: 0.76, a: 1}
+  trouserColor: {r: 0.36, g: 0.3, b: 0.22, a: 1}
+  skinColor: {r: 0.46, g: 0.28, b: 0.16, a: 1}
+  accentColor: {r: 0.25, g: 0.52, b: 0.24, a: 1}
+  schedule:
+  - startHour: 5
+    endHour: 11.5
+    activityLabel: Tending East Crop Rows
+    position: {x: 45, y: 0, z: -63}
+    facingYaw: 90
+    wanderRadius: 4.5
+  - startHour: 11.5
+    endHour: 14
+    activityLabel: Midday Shade Rest
+    position: {x: 27, y: 0, z: -95}
+    facingYaw: 180
+    wanderRadius: 1.8
+  - startHour: 14
+    endHour: 18
+    activityLabel: Checking West Field Plots
+    position: {x: -45, y: 0, z: -63}
+    facingYaw: -90
+    wanderRadius: 4.5
+  - startHour: 18
+    endHour: 5
+    activityLabel: Evening Rest near Neem House
+    position: {x: 15.5, y: 0, z: -93}
+    facingYaw: -90
+    wanderRadius: 0.0
+  greetingLines:
+  - "Ram-Ram Sheru! The soil in Saanjh Valley holds moisture well this season."
+  - "I start in the eastern plots before sunrise, rest in the shade at noon, then check the western rows."
+  - "Tell Sarpanch ji the crop rows are healthy and ready for harvest."
+  nightLines:
+  - "Long day in the fields, beta. A farmer sleeps early so the morning sun never catches him late."
+  - "See you out by the crop rows after dawn."
+  mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
+  advancesMissionOnTalk: 1
+  missionOfferLines: []
+  missionActiveLines: []
+  missionCompleteLines: []
+  shopCatalog: {fileID: 0}

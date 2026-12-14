@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af0562603339539498a48de671d56916, type: 3}
+  m_Name: UstadRafiq
+  m_EditorClassIdentifier:
+  id: npc.mechanic.rafiq
+  npcName: Ustad Rafiq
+  role: 1
+  interactionRange: 3.0
+  walkSpeed: 1.7
+  shirtColor: {r: 0.16, g: 0.28, b: 0.44, a: 1}
+  trouserColor: {r: 0.12, g: 0.14, b: 0.18, a: 1}
+  skinColor: {r: 0.48, g: 0.3, b: 0.18, a: 1}
+  accentColor: {r: 0.88, g: 0.62, b: 0.18, a: 1}
+  schedule:
+  - startHour: 7
+    endHour: 13
+    activityLabel: Raahi Garage Bay
+    position: {x: 33.5, y: 0, z: 65}
+    facingYaw: -90
+    wanderRadius: 2.0
+  - startHour: 13
+    endHour: 14.5
+    activityLabel: Bazaar Bus Stop Tea Walk
+    position: {x: 17, y: 0, z: 56}
+    facingYaw: -90
+    wanderRadius: 2.2
+  - startHour: 14.5
+    endHour: 19.5
+    activityLabel: Afternoon Bike Inspection
+    position: {x: 33.5, y: 0, z: 65}
+    facingYaw: -90
+    wanderRadius: 2.0
+  - startHour: 19.5
+    endHour: 7
+    activityLabel: Evening Rest by Workshop
+    position: {x: 32, y: 0, z: 72}
+    facingYaw: 180
+    wanderRadius: 0.0
+  greetingLines:
+  - "Salaam bhai! That Raahi 125 is built tough for the Peepalgaon–Bazaar road."
+  - "Always ease off the throttle before tight turns and stop smoothly before stepping off."
+  - "I keep engine oil, spare bulbs, puncture kits and strong workshop chai ready if you need them."
+  nightLines:
+  - "Tools are packed for the night, Sheru. Keep your headlight on along the village road."
+  - "Need a spare bulb or water before heading home? Check my supplies shelf."
+  mission: {fileID: 0}
+  advancesMissionOnTalk: 0
+  missionOfferLines: []
+  missionActiveLines: []
+  missionCompleteLines: []
+  shopCatalog: {fileID: 11400000, guid: f198cee2340057e7879a9c72dd0f1031, type: 2}

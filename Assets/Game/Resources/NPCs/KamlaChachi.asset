@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af0562603339539498a48de671d56916, type: 3}
+  m_Name: KamlaChachi
+  m_EditorClassIdentifier:
+  id: npc.resident.kamla
+  npcName: Kamla Chachi
+  role: 2
+  interactionRange: 2.8
+  walkSpeed: 1.45
+  shirtColor: {r: 0.68, g: 0.2, b: 0.3, a: 1}
+  trouserColor: {r: 0.58, g: 0.16, b: 0.24, a: 1}
+  skinColor: {r: 0.54, g: 0.35, b: 0.22, a: 1}
+  accentColor: {r: 0.94, g: 0.78, b: 0.32, a: 1}
+  schedule:
+  - startHour: 5.5
+    endHour: 8.5
+    activityLabel: Morning Mandir Visit
+    position: {x: -36, y: 0, z: -118}
+    facingYaw: -90
+    wanderRadius: 2.0
+  - startHour: 8.5
+    endHour: 11.5
+    activityLabel: Panchayat Well Water
+    position: {x: 13, y: 0, z: -87}
+    facingYaw: -90
+    wanderRadius: 1.8
+  - startHour: 11.5
+    endHour: 17
+    activityLabel: Peepalgaon Courtyard
+    position: {x: -14, y: 0, z: -108}
+    facingYaw: 90
+    wanderRadius: 3.0
+  - startHour: 17
+    endHour: 20
+    activityLabel: Evening Mandir Walk
+    position: {x: -36, y: 0, z: -118}
+    facingYaw: -90
+    wanderRadius: 2.0
+  - startHour: 20
+    endHour: 5.5
+    activityLabel: Night Rest at Courtyard
+    position: {x: -15.5, y: 0, z: -117}
+    facingYaw: 90
+    wanderRadius: 0.0
+  greetingLines:
+  - "Jeete raho beta! Peepalgaon feels lively when everyone keeps up with their daily routine."
+  - "Your home is the first courtyard house on the west side—there is a charpai inside whenever you need rest."
+  - "Remember to drink water from the panchayat well or your matka at home so you do not tire out."
+  nightLines:
+  - "The crickets are out already, Sheru. The village winds down early after sunset."
+  - "Head back inside your courtyard home and rest until morning."
+  mission: {fileID: 0}
+  advancesMissionOnTalk: 0
+  missionOfferLines: []
+  missionActiveLines: []
+  missionCompleteLines: []
+  shopCatalog: {fileID: 0}

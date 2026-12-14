@@ -2,7 +2,7 @@
 
 An original Android third-person Indian open-world life simulator, built with **Unity 6 LTS, C# and URP**. The intended world includes a village and small town; characters, missions and branding must be original.
 
-**Current milestone: Phase 4 Raahi 125 motorcycle system implemented in source/assets; Unity/Android acceptance remains pending.** Adds a drivable Unity `Rigidbody` Indian commuter motorcycle in Saanjh Valley and TestArea with mount/ride/steer/dismount animations, engine start/stop, reverse, leaning, wheel rotation, smooth vehicle camera, speedometer/status UI and Android touch driving controls. See [Phase 4 motorcycle system](docs/PHASE_4_MOTORCYCLE_SYSTEM.md) and [Phase 3 map status](docs/PHASE_3_SAANJH_VALLEY.md).
+**Current milestone: Phase 5 NPC AI, dialogue, shop and life simulation implemented in source/assets; Unity/Android acceptance remains pending.** Adds 5 original Indian NPCs with runtime Unity NavMesh movement & daily schedules, reusable Android Dialogue UI with mission-giving flow, Shop UI (Kirana & Garage supplies), and configurable life simulation (clock, day/night, sleep & home rest, energy/hunger/thirst). See [Phase 5 NPC & life simulation](docs/PHASE_5_NPC_AND_LIFE_SIMULATION.md) and [Phase 4 motorcycle system](docs/PHASE_4_MOTORCYCLE_SYSTEM.md).
 
 ## Requirements and dependencies
 
@@ -41,6 +41,12 @@ If Console reports compile/import errors, stop and retain the complete logs. Uni
 | Sensitivity | Pause menu +/− | Same; saved as a user preference |
 
 New Game now starts in Peepalgaon at `(0, 0.22, -112)`, facing north. Visit Babli Chai west of the road, accept its errand, then follow the road to Saanjh Bazaar's bus stop. Houses have hinged entrances and walkable ground floors; Kirana counters sell items; the well supplies water. Garage/fuel landmarks expose inspection information, not vehicle servicing or driving. To use the earlier controller course, open TestArea directly in Unity and press Play. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
+
+## Phase 5 NPCs, dialogue, shops & life simulation
+
+- **Five interactable NPCs** with unique identities, routines and runtime Unity NavMesh navigation/obstacle avoidance: **Ramesh Kirana** (Shopkeeper), **Ustad Rafiq** (Mechanic at Raahi Garage), **Kamla Chachi** (Village Resident), **Hariram Kisan** (Farmer) and **Sarpanch Meera Devi** (Mission Giver for *Gaon Ki Baatcheet*, ₹150 reward).
+- **Dialogue & Shop UI:** Tap **USE** (`E`) near an NPC to open the touch-ready Dialogue UI (**CONTINUE**, **CLOSE**, **ACCEPT MISSION**, **OPEN SHOP**). Shops show live money, item lists, **BUY** buttons and purchase confirmations.
+- **Life Simulation:** Configurable via `Resources/LifeSimulationSettings.asset`. HUD displays `HH:MM DAY/NIGHT` plus **Energy / Food / Water** percentages. Enter **Sheru's Home** (first west courtyard house in Peepalgaon) to **Sleep (+7 hrs, Full Energy)** on the charpai bed or **Freshen Up** at the home matka.
 
 ## Phase 4 motorcycle controls
 
@@ -143,6 +149,7 @@ python3 -m venv .venv
 .venv/bin/python tools/validate_foundation.py
 .venv/bin/python tools/validate_world_assets.py
 .venv/bin/python tools/validate_vehicle_assets.py
+.venv/bin/python tools/validate_npc_life_assets.py
 git diff --check
 ```
 
@@ -163,6 +170,6 @@ Save location: `Application.persistentDataPath/foundation-save.json`, plus `.bak
 
 ## Delivery status and asset policy
 
-The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–4 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark any phase acceptance-complete or advance to Phase 5 without required Unity/Android validation and your instruction.
+The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–5 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark any phase acceptance-complete or advance to Phase 6 without required Unity/Android validation and your instruction.
 
 All included geometry, textures, procedural animation, sky shader and synthesized ambience are original project definitions; no downloaded character/map/texture/audio packs are present. Phase 3 adds six original 256 px textures and two original 8-second synthesized ambience loops, with reproducible generation source. The male placeholder is not a production-realistic skinned character or mocap animation set. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.
