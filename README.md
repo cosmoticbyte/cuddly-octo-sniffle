@@ -2,7 +2,7 @@
 
 An original Android third-person Indian open-world life simulator, built with **Unity 6 LTS, C# and URP**. The intended world includes a village and small town; characters, missions and branding must be original.
 
-**Current milestone: Phase 1 foundation implemented; Unity/Android acceptance is pending.** This is not yet a playable life simulator. The runnable foundation is designed to show a menu, load a primitive rendering test area, register a stationary player placeholder, pause/resume, and save/continue foundation state. Walking, motorcycle driving and real missions are later phases.
+**Current milestone: Phase 2 player/controller implementation delivered; Unity/Android acceptance for Phases 1–2 is pending.** This is not yet a complete life simulator. Source/assets now integrate a moving articulated placeholder, third-person camera, multi-touch gameplay HUD and a bounded interaction/collision practice yard. Motorcycle driving and the actual open world remain later phases. See [Phase 2 status, controls and acceptance checklist](docs/PHASE_2_PLAYER_AND_CONTROLS.md).
 
 ## Requirements and dependencies
 
@@ -19,12 +19,28 @@ An original Android third-person Indian open-world life simulator, built with **
 3. On the first domain load of each Editor session, `FoundationSetup` applies the actual URP/Android/input/physics/quality configuration. Serialized scenes, settings, renderer/pipeline seed assets and stable `.meta` GUIDs are already committed. Unity normalizes missing default fields and reloads package-owned renderer resources on import. Review and commit the resulting native serialization changes after verification.
 4. If asked to restart for the input backend change, restart the Editor. This project uses **Input System only**, not the legacy input manager.
 5. Run **Sheru Bhai → Foundation → Validate Foundation**. If configuration was changed, run **Apply Project Configuration** first. This menu validates foundation assets/build scenes, not gameplay or compilation.
-6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. It loads MainMenu. **New Game** loads TestArea: original primitive ground/block/capsule, sunlight, HUD and Pause button. No movement is implemented in Phase 1.
-7. **Pause → Save Progress → Main Menu → Continue Save** exercises persistent wallet, clock, volume and mission-state data. A first-time Continue with no save displays an error rather than inventing progress. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
+6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. It loads MainMenu. **New Game** loads TestArea: the player prefab, original articulated male placeholder, orbit camera, touch HUD, obstacles and interaction samples.
+7. **Pause → Save Progress → Main Menu → Continue Save** exercises persistent wallet, clock, volume and mission-state data. A first-time Continue with no save displays an error rather than inventing progress. Player position, demo inventory, pickups and door state are not yet persisted; Continue respawns at the yard entrance. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
 
 MainMenu/TestArea can also be entered directly: the runtime bootstrap installs the same composition root if missing. Avoid adding additional UI EventSystems or manager prefabs; foundation UI owns one persistent EventSystem. Only GameManager is a MonoBehaviour singleton; the other nine managers are owned service instances.
 
 If Console reports compile/import errors, stop and retain the complete logs. Unity is **not installed in the coding sandbox**, so a successful Editor import is still a mandatory external validation gate. No Unity compilation, Play Mode, APK launch or device FPS result has been claimed.
+
+
+## Phase 2 controls
+
+| Action | Desktop | Android touchscreen |
+|---|---|---|
+| Walk | WASD | Small left joystick deflection |
+| Run | Shift + WASD | Larger joystick deflection |
+| Sprint | Ctrl + WASD | Hold SPRINT while moving |
+| Jump | Space | JUMP |
+| Look | Hold right mouse and drag | Drag the right-side background |
+| Interact | E | USE when a nearby target is shown |
+| Pause | Escape | Top-right II button |
+| Sensitivity | Pause menu +/− | Same; saved as a user preference |
+
+Start at `(0, 0.06, -8)`, facing forward. Try the notebook to your front-right, practice marker to the front-left, door and guide ahead, stairs/ramp on opposite sides, water counter ahead-right and parked motorcycle inspection ahead-left. The bike is inspectable, **not drivable** in Phase 2. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
 
 ## Folder architecture
 
@@ -61,7 +77,7 @@ Empty future-content folders deliberately contain `.gitkeep`; no empty manager s
 | GameManager | Single composition/lifetime root; duplicate-root rejection, startup, pause/focus behavior and session orchestration |
 | SceneManagerController | Validated asynchronous scene loading, progress and overlapping-request protection |
 | PlayerManager | Exclusive actor registration, unregister and safe CharacterController teleport boundary |
-| InputManager | Owned Input System maps, ordered input boundary, keyboard/gamepad movement signals, touch-adapter API and pause/reset behavior |
+| InputManager | Owned Input System maps, keyboard/gamepad and multi-touch boundary, late frame cleanup and pause/reset behavior |
 | AudioManager | Music source, bounded eight-source effects pool, volume and pause; no unlicensed sample audio |
 | UIManager | Functional touch-capable main menu, HUD, pause/save/continue flow, safe-area container and feedback |
 | SaveManager | Versioned foundation snapshot, JSON/checksum validation, temp-write/replace, backup recovery and invalid-write rejection |
@@ -69,9 +85,9 @@ Empty future-content folders deliberately contain `.gitkeep`; no empty manager s
 | EconomyManager | Validated credit/spend, no negative balances or integer overflow, balance-change event |
 | WorldManager | Validated, wrapping configurable world clock that advances only during play |
 
-These are functional foundation services, **not** claims of finished content. Mission activities/dialogue, day/night lighting/weather, full-world save migrations and player/vehicle persistence belong to later phases. No mission content or third-party assets is bundled. Save checksums detect corruption, not deliberate cheating.
+These are functional foundation services, **not** claims of finished game content. Phase 2 adds sample dialogue, doors, shopping, a pickup, vehicle inspection and a real jump-based controls tutorial. Full mission activities, day/night/weather and player/vehicle persistence belong to later phases. No third-party character/animation assets are bundled. Save checksums detect corruption, not deliberate cheating.
 
-`Resources/FoundationSettings.asset` configures frame cap, wallet, time, audio and scene names. `MissionDefinition` is a ScriptableObject definition type; runtime progress lives separately. See [architecture](docs/PHASE_1_ARCHITECTURE.md) and [test status](docs/PHASE_1_STATUS.md).
+`Resources/FoundationSettings.asset` configures frame cap, wallet, time, audio and scene names. `Resources/PlayerDefinition.asset` references `Prefabs/Player/SheruPlayer.prefab`; `ScriptableObjects/PlayerControllerSettings.asset` tunes movement and camera. `MissionDefinition` is a ScriptableObject definition type; runtime progress lives separately. See [architecture](docs/PHASE_1_ARCHITECTURE.md) and [test status](docs/PHASE_1_STATUS.md).
 
 ## Android build
 
@@ -106,7 +122,7 @@ Checks parse every C# syntax tree; validate JSON and serialized YAML, metadata u
 
 ### Unity tests (mandatory, not yet executed here)
 
-Use **Window → General → Test Runner** → EditMode → Run All, then PlayMode → Run All. Test sources cover wallet validation/overflow, one-time mission rewards, restore isolation, clock rollover, valid/invalid/corrupt saves and backup preservation; integration tests exercise bootstrap services, duplicate rejection, scene transitions, player registration, pause and mobile-input reset. PlayMode tests reset persistent managers and load foundation scenes; run them in a clean test session.
+Use **Window → General → Test Runner** → EditMode → Run All, then PlayMode → Run All. Test sources cover wallet validation/overflow, one-time mission rewards, restore isolation, clock rollover, valid/invalid/corrupt saves and backup preservation; integration tests exercise bootstrap services, duplicate rejection, scene transitions, player registration, pause and mobile-input reset. Phase 2 adds animation-state selection, motor speed/jump/grounding/collision/recovery, orbit collision, synthetic multi-pointer controls, occlusion and sample-interaction tests. All Unity tests remain unexecuted in this environment. PlayMode tests reset persistent managers and load foundation scenes; run them in a clean test session.
 
 ```sh
 "$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform EditMode \
@@ -119,6 +135,6 @@ Save location: `Application.persistentDataPath/foundation-save.json`, plus `.bak
 
 ## Delivery status and asset policy
 
-The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phase 2 must wait for the Phase 1 Unity/device gate and your instruction.
+The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phase 2 was explicitly authorized while Phase 1 Editor/device validation was still pending. Neither phase is acceptance-complete; do not advance to Phase 3 until both validation gates pass and you authorize it.
 
-All included test geometry is original Unity primitives; no downloaded models, textures, sound or music are present. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.
+All included test/character geometry and procedural animation are original Unity primitive/transform compositions; no downloaded models, textures, animation clips, sound or music are present. The male placeholder is not a production-realistic skinned character or mocap animation set. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.

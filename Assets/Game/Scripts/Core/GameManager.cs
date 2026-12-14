@@ -56,6 +56,8 @@ namespace SheruBhai.Core
                 Scenes = new SceneManagerController();
                 Players = new PlayerManager();
                 Input = new InputManager();
+                Input.LookSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("CameraSensitivity", 1f), 0.3f, 3f);
+                gameObject.AddComponent<InputFrameEnd>().Bind(Input);
                 Economy = new EconomyManager(Settings.startingMoney);
                 Missions = new MissionManager(Economy);
                 foreach (var mission in Resources.LoadAll<MissionDefinition>("Missions")) Missions.Register(mission);
@@ -94,7 +96,6 @@ namespace SheruBhai.Core
             if (State == GameState.Playing) World.Tick(Time.unscaledDeltaTime);
             UI.Tick();
         }
-        private void LateUpdate() { if (IsInitialized) Input.EndFrame(); }
         public void SetState(GameState next)
         {
             State = next;

@@ -1,10 +1,11 @@
 using SheruBhai.Player;
+using SheruBhai.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace SheruBhai.Core
 {
-    // Original primitives to verify rendering/scene integration, not a gameplay world.
+    // Shared menu camera and Phase 2 practice-yard scene integration.
     public sealed class FoundationPreview : MonoBehaviour
     {
         [SerializeField] private bool buildTestArea;
@@ -35,11 +36,16 @@ namespace SheruBhai.Core
             var sun = lightObject.GetComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.2f; sun.shadows = LightShadows.Hard;
             RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.45f);
-            Primitive("Ground", PrimitiveType.Cube, new Vector3(0, -0.25f, 0), new Vector3(20, 0.5f, 20), groundMaterial);
-            Primitive("Render test block", PrimitiveType.Cube, new Vector3(-3, 1, 2), new Vector3(2, 2, 2), accentMaterial);
-            var actor = Primitive("Player placeholder (no movement in Phase 1)", PrimitiveType.Capsule,
-                new Vector3(0, 1, 0), Vector3.one, accentMaterial);
-            actor.AddComponent<PlayerRegistration>();
+            Primitive("Ground", PrimitiveType.Cube, new Vector3(0, -0.25f, 0), new Vector3(40, 0.5f, 40), groundMaterial);
+            gameObject.AddComponent<PlayerTestYard>().Build(groundMaterial, accentMaterial);
+            var definition = Resources.Load<PlayerDefinition>("PlayerDefinition");
+            if (definition == null || definition.prefab == null)
+            {
+                Debug.LogError("Missing PlayerDefinition/prefab.", this);
+                return;
+            }
+            Instantiate(definition.prefab, new Vector3(0, 0.06f, -8), Quaternion.identity, transform);
+            Physics.SyncTransforms();
         }
         private GameObject Primitive(string label, PrimitiveType type, Vector3 position, Vector3 scale, Material material)
         {

@@ -1,5 +1,7 @@
 # Phase 1 architecture
 
+> Historical Phase 1 snapshot. Phase 2 replaces the stationary capsule with a wired player prefab and moves transient input cleanup to InputFrameEnd (LateUpdate order 1000); see PHASE_2_PLAYER_AND_CONTROLS.md.
+
 ## Ownership and dependency flow
 
 ```

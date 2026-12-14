@@ -22,6 +22,8 @@ def main():
             text += 'folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n'
         elif path.suffix == '.cs':
             text += 'MonoImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n'
+        elif path.suffix == '.prefab':
+            text += 'PrefabImporter:\n  externalObjects: {}\n'
         elif path.suffix == '.asmdef':
             text += 'AssemblyDefinitionImporter:\n  externalObjects: {}\n'
         elif path.suffix in ('.asset', '.mat'):

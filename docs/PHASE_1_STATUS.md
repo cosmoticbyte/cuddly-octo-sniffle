@@ -1,5 +1,7 @@
 # Phase 1 — implementation and validation status
 
+> Historical Phase 1 delivery snapshot; current player implementation and cumulative validation status are in PHASE_2_PLAYER_AND_CONTROLS.md. The blocked Unity/device results below have not been promoted to PASS.
+
 Date: 2026-12-14
 Status: **Implemented in source/assets; acceptance BLOCKED pending Unity and Android execution.** Do not mark Phase 1 complete or start Phase 2 on static-check evidence alone.
 

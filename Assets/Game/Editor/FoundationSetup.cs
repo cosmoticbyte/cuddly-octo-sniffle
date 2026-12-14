@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using SheruBhai.Core;
+using SheruBhai.Player;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -141,6 +142,10 @@ namespace SheruBhai.Editor
                 throw new BuildFailedException("URP is not configured. Apply Project Configuration.");
             if (Resources.Load<FoundationSettings>("FoundationSettings") == null)
                 throw new BuildFailedException("Missing FoundationSettings.");
+            var player = Resources.Load<PlayerDefinition>("PlayerDefinition");
+            if (player == null || player.prefab == null || player.prefab.GetComponent<PlayerAvatar>() == null
+                || player.prefab.GetComponent<PlayerMotor>() == null || player.prefab.GetComponent<PlayerMotor>().Settings == null)
+                throw new BuildFailedException("PlayerDefinition must reference a wired player prefab and movement settings.");
             var playerSettings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
             if (playerSettings.FindProperty("activeInputHandler").intValue != 1)
                 throw new BuildFailedException("Input System only must be enabled.");

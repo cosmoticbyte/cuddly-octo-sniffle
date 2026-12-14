@@ -12,7 +12,8 @@ namespace SheruBhai.UI
         private readonly GameManager game;
         private readonly GameObject root, menu, pause, hud;
         private readonly RectTransform safeArea;
-        private readonly Text status, message;
+        private readonly Text message;
+        private readonly MobileHud mobileHud;
         private readonly Font font;
         private readonly GameObject eventObject;
         private float messageUntil;
@@ -32,23 +33,27 @@ namespace SheruBhai.UI
             Stretch(safeArea);
             eventObject = new GameObject("Foundation EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventObject.transform.SetParent(parent, false);
-            eventObject.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+            var uiInput = eventObject.GetComponent<InputSystemUIInputModule>();
+            uiInput.pointerBehavior = UIPointerBehavior.SingleMouseOrPenButMultiTouchAndTrack;
+            uiInput.AssignDefaultActions();
             menu = Panel("Main Menu");
             Label(menu.transform, "SHERU BHAI", 170, 48);
-            Label(menu.transform, "Android life simulator — foundation preview", 110, 24);
+            Label(menu.transform, "An original Indian life simulator", 110, 24);
             Button(menu.transform, "New Game", 30, game.NewGame);
             Button(menu.transform, "Continue Save", -45, game.ContinueGame);
-            Label(menu.transform, "Phase 1: systems and rendering test. Movement arrives in Phase 2.", -145, 20);
+            Label(menu.transform, "Explore on foot. Talk, shop and try the controls practice point.", -145, 20);
             pause = Panel("Pause Menu");
             Label(pause.transform, "PAUSED", 160, 42);
             Button(pause.transform, "Resume", 65, game.TogglePause);
             Button(pause.transform, "Save Progress", -10, () => game.SaveGame());
             Button(pause.transform, "Main Menu", -85, game.ReturnToMenu);
+            Button(pause.transform, "Camera sensitivity +", -160, () => AdjustSensitivity(0.15f));
+            Button(pause.transform, "Camera sensitivity -", -235, () => AdjustSensitivity(-0.15f));
             hud = new GameObject("HUD", typeof(RectTransform));
             hud.transform.SetParent(safeArea, false); Stretch(hud.GetComponent<RectTransform>());
-            status = Label(hud.transform, "", 285, 22);
-            Button(hud.transform, "Pause", -265, game.TogglePause);
-            message = Label(safeArea, "", -335, 18);
+            mobileHud = new MobileHud(game, hud.transform, font);
+            message = Label(safeArea, "", 250, 19);
+            message.rectTransform.sizeDelta = new Vector2(650, 80);
             game.StateChanged += Refresh;
         }
         private GameObject Panel(string name)
@@ -103,12 +108,20 @@ namespace SheruBhai.UI
                 safeArea.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
                 safeArea.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
             }
-            status.text = "Foundation test area  |  Rs " + game.Economy.Balance + "  |  " + game.World.Hour.ToString("00.0") + "h";
+            mobileHud.Tick();
             if (Time.unscaledTime > messageUntil) message.text = "";
+        }
+        private void AdjustSensitivity(float amount)
+        {
+            game.Input.LookSensitivity = Mathf.Clamp(game.Input.LookSensitivity + amount, 0.3f, 3f);
+            PlayerPrefs.SetFloat("CameraSensitivity", game.Input.LookSensitivity);
+            PlayerPrefs.Save();
+            ShowMessage("Camera sensitivity: " + game.Input.LookSensitivity.ToString("0.00"));
         }
         public void Dispose()
         {
             game.StateChanged -= Refresh;
+            mobileHud.Dispose();
             if (root != null) UnityEngine.Object.Destroy(root);
             if (eventObject != null) UnityEngine.Object.Destroy(eventObject);
         }

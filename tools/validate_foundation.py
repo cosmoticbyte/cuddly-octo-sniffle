@@ -53,7 +53,7 @@ for path in (ROOT/'Assets').rglob('*'):
 
 # Unity package-owned source GUIDs cross-checked against Unity Graphics 6000.0/staging.
 external_guids = {'bf2edee5c58d82540a51f03df9d42094', 'de640fe3d0db1804a85f9fc8f5cadab6', '933532a4fcc9baf4fa0491de14d08ed7'}
-assets = [*(ROOT/'Assets').rglob('*.unity'), *(ROOT/'Assets').rglob('*.asset'),
+assets = [*(ROOT/'Assets').rglob('*.prefab'), *(ROOT/'Assets').rglob('*.unity'), *(ROOT/'Assets').rglob('*.asset'),
           *(ROOT/'Assets').rglob('*.mat'), *(ROOT/'ProjectSettings').glob('*.asset')]
 for path in assets:
     try:
@@ -61,6 +61,9 @@ for path in assets:
         check(True, str(path))
     except yaml.YAMLError as exception:
         check(False, f'Invalid YAML {path}: {exception}')
+    anchors = set(re.findall(r'^--- !u!\d+ &(-?\d+)', path.read_text(), flags=re.M))
+    for file_id in re.findall(r'\{fileID: (-?\d+)\s*\}', path.read_text()):
+        check(file_id == '0' or file_id in anchors, f'Unresolved internal fileID {file_id} in {path}')
     for guid in re.findall(r'guid: ([a-f0-9]{32})', path.read_text()):
         check(guid in guids or guid in external_guids, f'Unresolved GUID {guid} in {path}')
 
@@ -75,6 +78,16 @@ check(settings['scriptingBackend']['Android'] == 1, 'IL2CPP not selected')
 check(settings['allowedAutorotateToPortrait'] == 0 and settings['allowedAutorotateToLandscapeLeft'] == 1, 'Orientation invalid')
 runtime_assembly = json.loads((ROOT/'Assets/Game/Scripts/SheruBhai.Runtime.asmdef').read_text())
 check('UnityEngine.UI' in runtime_assembly['references'], 'uGUI assembly must be UnityEngine.UI, not its package name')
+prefab = ROOT/'Assets/Game/Prefabs/Player/SheruPlayer.prefab'
+check(prefab.exists(), 'Missing integrated player prefab')
+if prefab.exists():
+    text = prefab.read_text()
+    for path in ['Player/PlayerAvatar.cs', 'Player/PlayerMotor.cs', 'Player/PlayerRegistration.cs',
+                 'Interaction/PlayerInteractor.cs', 'Inventory/PlayerInventory.cs']:
+        meta = yaml.safe_load((ROOT/'Assets/Game/Scripts'/Path(path + '.meta')).read_text())
+        check(text.count(meta['guid']) == 1, 'Player prefab component missing/duplicated: ' + path)
+    check('m_Height: 1.9' in text and 'm_MinMoveDistance: 0' in text, 'Player collider geometry mismatch')
+check('DefaultExecutionOrder(1000)' in (ROOT/'Assets/Game/Scripts/Core/InputFrameEnd.cs').read_text(), 'Transient input must survive camera LateUpdate')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']
 for name in required:

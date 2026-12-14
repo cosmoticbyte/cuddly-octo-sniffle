@@ -29,6 +29,9 @@ namespace SheruBhai.Player
             if (enabled) controller.enabled = false;
             Current.SetPositionAndRotation(position, rotation);
             if (enabled) controller.enabled = true;
+            var motor = Current.GetComponent<PlayerMotor>();
+            motor?.ResetMotion();
+            motor?.NotifyTeleported();
         }
     }
 }
