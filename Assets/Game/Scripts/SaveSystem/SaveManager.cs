@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using SheruBhai.Mission;
+using UnityEngine;
+
+namespace SheruBhai.SaveSystem
+{
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int version = 1;
+        public int balance;
+        public float hour;
+        public float volume;
+        public List<MissionProgress> missions = new List<MissionProgress>();
+    }
+
+    public sealed class SaveManager
+    {
+        [Serializable] private sealed class Envelope { public string payload; public string checksum; }
+        private const int MaximumBytes = 1024 * 1024;
+        public string SavePath { get; }
+        public SaveManager(string directory)
+        {
+            if (string.IsNullOrWhiteSpace(directory)) throw new ArgumentException("Save directory is required.");
+            SavePath = Path.Combine(directory, "foundation-save.json");
+        }
+        public bool Save(SaveData data, out string error)
+        {
+            string temporary = SavePath + ".tmp";
+            try
+            {
+                Validate(data);
+                Directory.CreateDirectory(Path.GetDirectoryName(SavePath));
+                string payload = JsonUtility.ToJson(data);
+                string json = JsonUtility.ToJson(new Envelope { payload = payload, checksum = Hash(payload) });
+                if (Encoding.UTF8.GetByteCount(json) > MaximumBytes) throw new InvalidDataException("Save exceeds size limit.");
+                using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = Encoding.UTF8.GetBytes(json);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (File.Exists(SavePath))
+                {
+                    // A corrupt primary must never overwrite a known-good backup.
+                    string backup = Read(SavePath, out _, out _) ? SavePath + ".bak" : null;
+                    File.Replace(temporary, SavePath, backup);
+                }
+                else File.Move(temporary, SavePath);
+                error = null;
+                return true;
+            }
+            catch (Exception exception) when (IsStorageError(exception))
+            {
+                error = exception.Message;
+                return false;
+            }
+            finally
+            {
+                try { if (File.Exists(temporary)) File.Delete(temporary); }
+                catch (Exception exception) when (IsStorageError(exception)) { Debug.LogWarning(exception.Message); }
+            }
+        }
+        public bool TryLoad(out SaveData data, out string error)
+        {
+            if (Read(SavePath, out data, out error)) return true;
+            string primaryError = error;
+            if (Read(SavePath + ".bak", out data, out string backupError))
+            {
+                error = "Recovered backup: " + primaryError;
+                return true;
+            }
+            error = primaryError + "; backup: " + backupError;
+            return false;
+        }
+        private static bool Read(string path, out SaveData data, out string error)
+        {
+            data = null;
+            try
+            {
+                if (!File.Exists(path)) throw new FileNotFoundException("No save at " + path);
+                if (new FileInfo(path).Length > MaximumBytes) throw new InvalidDataException("Save too large.");
+                var envelope = JsonUtility.FromJson<Envelope>(File.ReadAllText(path));
+                if (envelope == null || string.IsNullOrEmpty(envelope.payload) || Hash(envelope.payload) != envelope.checksum)
+                    throw new InvalidDataException("Save checksum mismatch.");
+                var candidate = JsonUtility.FromJson<SaveData>(envelope.payload);
+                Validate(candidate);
+                data = candidate;
+                error = null;
+                return true;
+            }
+            catch (Exception exception) when (IsStorageError(exception)) { error = exception.Message; return false; }
+        }
+        public static void Validate(SaveData data)
+        {
+            if (data == null || data.version != 1 || data.balance < 0 || !Finite(data.hour) || data.hour < 0f || data.hour >= 24f
+                || !Finite(data.volume) || data.volume < 0f || data.volume > 1f || data.missions == null)
+                throw new InvalidDataException("Unsupported or invalid save data.");
+            var ids = new HashSet<string>();
+            foreach (var state in data.missions)
+                if (state == null || string.IsNullOrWhiteSpace(state.id) || state.progress < 0 || !ids.Add(state.id))
+                    throw new InvalidDataException("Invalid mission state.");
+        }
+        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        private static bool IsStorageError(Exception error) => error is IOException || error is UnauthorizedAccessException
+            || error is ArgumentException || error is NotSupportedException || error is System.Security.SecurityException;
+        private static string Hash(string text)
+        {
+            using (var sha = SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(text)));
+        }
+    }
+}
