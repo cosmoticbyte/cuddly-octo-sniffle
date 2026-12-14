@@ -43,3 +43,10 @@ All new NPC, dialogue, shop and life-simulation content is original project work
 
 - `NpcVisual`, `NpcDefinition` assets (`RameshKirana`, `UstadRafiq`, `KamlaChachi`, `HariramKisan`, `SarpanchMeeraDevi`): original fictional character identities, dialogues, schedules and Unity primitive procedural visuals sharing `FoundationLit`. No downloaded NPC models, voice packs or third-party scripts.
 - `KiranaShop.asset`, `GarageShop.asset`, `LifeSimulationSettings.asset`, `CommunityCheck.asset`: original project gameplay data assets.
+
+## Phase 6 additions (2026-12-14)
+
+All new mission, economy and progression assets are original project work:
+
+- `VillageDelivery.asset`, `MechanicJob.asset`, `TownErrand.asset`: original mission ScriptableObject configurations, objectives, rewards and unlocks.
+- `MissionMarkerHost` 3D beacon and mission objective props: Unity primitives sharing existing project materials (`emissive`, `wood`, `metal`, `brick`).

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using SheruBhai.Core;
+using SheruBhai.Economy;
 using SheruBhai.Interaction;
 using SheruBhai.Inventory;
+using SheruBhai.Mission;
 using SheruBhai.UI;
 using UnityEngine;
 
@@ -50,47 +52,96 @@ namespace SheruBhai.NPC
             if (game == null || game.UI == null) return false;
 
             var def = controller.Definition;
+            var inventory = context.Actor != null ? context.Actor.GetComponent<PlayerInventory>() : null;
             controller.BeginConversation(context.Actor);
 
             var lines = new List<string>();
-            string actionLabel = null;
-            Action onAction = null;
+            string primaryLabel = null;
+            Action onPrimary = null;
+            string secondaryLabel = null;
+            Action onSecondary = null;
 
-            // Mission progress contribution when talking to community NPCs during an active mission.
+            // 1. Community check mission progress contribution (Phase 5 compatibility).
             if (def.advancesMissionOnTalk && def.mission != null && !missionContributionAwarded
                 && context.Missions != null
-                && context.Missions.TryGetState(def.mission.id, out var sharedState) && !sharedState.completed)
+                && context.Missions.TryGetState(def.mission.id, out var sharedState)
+                && !sharedState.completed && sharedState.status == MissionStatus.Active)
             {
                 if (context.Missions.Advance(def.mission.id, 1))
                 {
                     missionContributionAwarded = true;
                     context.Missions.TryGetState(def.mission.id, out var updated);
                     if (updated != null && updated.completed)
-                        context.Notify?.Invoke(def.mission.title + " complete! Reward: Rs " + def.mission.reward);
+                        context.Notify?.Invoke(def.mission.title + " complete! Reward: " + EconomyManager.FormatRupees(def.mission.reward));
                     else if (updated != null)
                         context.Notify?.Invoke(def.mission.title + " progress: " + updated.progress + " / " + def.mission.requiredProgress);
                 }
             }
 
-            // Mission-giver dialogue branching
-            if (def.role == NpcRole.MissionGiver && def.mission != null && context.Missions != null)
+            // 2. Determine mission managed by this NPC (either Phase 6 offeredMission or Phase 5 MissionGiver mission).
+            var job = def.offeredMission != null ? def.offeredMission : (def.role == NpcRole.MissionGiver ? def.mission : null);
+            string missionActionLabel = null;
+            Action onMissionAction = null;
+
+            if (job != null && context.Missions != null)
             {
-                bool hasState = context.Missions.TryGetState(def.mission.id, out var progress);
+                bool hasState = context.Missions.TryGetState(job.id, out var progress);
+                int previewReward = game.Progression != null ? game.Progression.CalculateMissionReward(job) : job.reward;
+
                 if (!hasState)
                 {
                     AppendLines(lines, def.missionOfferLines, def.greetingLines);
-                    actionLabel = "Accept Mission";
-                    onAction = () =>
+                    missionActionLabel = "Accept Mission";
+                    onMissionAction = () =>
                     {
-                        if (context.Missions.Start(def.mission.id))
-                            context.Notify?.Invoke("Mission accepted: " + def.mission.title + " (Reward: Rs " + def.mission.reward + ")");
+                        if (context.Missions.Start(job.id, inventory))
+                            context.Notify?.Invoke("Mission accepted: " + job.title + " (" + EconomyManager.FormatRupees(previewReward) + ")");
                         game.UI.Dialogue.Close();
                     };
                 }
-                else if (!progress.completed)
+                else if (progress.status == MissionStatus.Failed && !progress.completed)
                 {
-                    AppendLines(lines, def.missionActiveLines, def.greetingLines);
-                    lines.Add("Current progress: " + progress.progress + " / " + def.mission.requiredProgress + ".");
+                    AppendLines(lines, def.missionFailedLines, def.missionOfferLines);
+                    missionActionLabel = "Retry Mission";
+                    onMissionAction = () =>
+                    {
+                        if (context.Missions.Retry(job.id, inventory))
+                            context.Notify?.Invoke("Mission restarted: " + job.title);
+                        game.UI.Dialogue.Close();
+                    };
+                }
+                else if (!progress.completed && progress.status == MissionStatus.Active)
+                {
+                    var currentObj = context.Missions.GetCurrentObjective(job.id);
+                    bool readyToTurnIn = currentObj != null
+                        && string.Equals(currentObj.targetNpcId, def.id, StringComparison.Ordinal);
+
+                    if (readyToTurnIn)
+                    {
+                        AppendLines(lines, def.missionReturnLines, def.missionCompleteLines);
+                        missionActionLabel = "Complete Mission";
+                        onMissionAction = () =>
+                        {
+                            if (context.Missions.TryCompleteObjective(job.id, currentObj.objectiveId, inventory, out var completed, out string fb))
+                            {
+                                if (!string.IsNullOrWhiteSpace(fb)) context.Notify?.Invoke(fb);
+                                if (completed != null) game.SaveGame();
+                            }
+                            else if (!string.IsNullOrWhiteSpace(fb))
+                            {
+                                context.Notify?.Invoke(fb);
+                            }
+                            game.UI.Dialogue.Close();
+                        };
+                    }
+                    else
+                    {
+                        AppendLines(lines, def.missionActiveLines, def.greetingLines);
+                        if (currentObj != null)
+                            lines.Add("Current objective: " + currentObj.description);
+                        else
+                            lines.Add("Current progress: " + progress.progress + " / " + job.EffectiveStepCount + ".");
+                    }
                 }
                 else
                 {
@@ -106,29 +157,42 @@ namespace SheruBhai.NPC
                     AppendLines(lines, def.greetingLines, null);
             }
 
+            // 3. Assign primary & secondary action buttons cleanly:
+            // Shopkeepers/Mechanics keep "Open Shop" on Primary ActionButton (Phase 5 compatibility)
+            // and place their Mission action on SecondaryActionButton; non-shop NPCs use Primary ActionButton for Mission.
             bool handedOffToShop = false;
-            // Optional Shop action for Shopkeeper / Mechanic NPCs
-            if (def.shopCatalog != null && actionLabel == null)
+            if (def.shopCatalog != null)
             {
-                var inventory = context.Actor.GetComponent<PlayerInventory>();
-                actionLabel = "Open Shop";
-                onAction = () =>
+                primaryLabel = "Open Shop";
+                onPrimary = () =>
                 {
                     handedOffToShop = true;
                     game.UI.OpenShop(def.shopCatalog, inventory, () => controller.EndConversation());
                 };
+                if (missionActionLabel != null)
+                {
+                    secondaryLabel = missionActionLabel;
+                    onSecondary = onMissionAction;
+                }
+            }
+            else if (missionActionLabel != null)
+            {
+                primaryLabel = missionActionLabel;
+                onPrimary = onMissionAction;
             }
 
             var session = new DialogueSession(
                 def.npcName,
                 NpcSchedule.RoleDisplayName(def.role) + " · " + controller.CurrentActivity,
                 lines,
-                actionLabel,
-                onAction,
+                primaryLabel,
+                onPrimary,
                 () =>
                 {
                     if (!handedOffToShop) controller.EndConversation();
-                });
+                },
+                secondaryLabel,
+                onSecondary);
 
             game.UI.OpenDialogue(session);
             return true;

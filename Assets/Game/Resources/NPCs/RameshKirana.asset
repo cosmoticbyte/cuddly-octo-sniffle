@@ -55,7 +55,19 @@ MonoBehaviour:
   - "Better get a good night's sleep on your charpai before dawn."
   mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
   advancesMissionOnTalk: 1
-  missionOfferLines: []
-  missionActiveLines: []
-  missionCompleteLines: []
+  offeredMission: {fileID: 11400000, guid: a0266f3501bd5e6da4a80f17f6308235, type: 2}
+  missionOfferLines:
+  - "Namaste Sheru! Fresh supplies just arrived, and I need a quick hand with a Village Delivery."
+  - "Carry this ration sack to Neem House 3 up the east lane before the family closes for dinner—I'll pay you well."
+  - "Tap Open Shop to browse my store, or Accept Mission to take the delivery job."
+  missionActiveLines:
+  - "The ration sack is packed and ready with you, Sheru."
+  - "Follow the golden marker up to Neem House 3 porch in Peepalgaon to drop it off."
+  missionReturnLines: []
+  missionCompleteLines:
+  - "Shabash Sheru! Neem House 3 got their ration right on time."
+  - "As a Peepalgaon Regular, you now get 10% off whenever you shop at my Kirana."
+  missionFailedLines:
+  - "Looks like the delivery window slipped past us, Sheru."
+  - "No worry—I packed a fresh sack. Tap Retry Mission whenever you are ready to run it again."
   shopCatalog: {fileID: 11400000, guid: b40d1d30b1ec5ab288a705dbed44ee6a, type: 2}

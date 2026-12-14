@@ -1,6 +1,9 @@
 using System;
 using SheruBhai.Core;
+using SheruBhai.Economy;
 using SheruBhai.Interaction;
+using SheruBhai.Mission;
+using SheruBhai.NPC;
 using SheruBhai.Player;
 using SheruBhai.Vehicle;
 using SheruBhai.World;
@@ -16,8 +19,10 @@ namespace SheruBhai.UI
         private readonly Font font;
         private readonly Sprite circle, rounded;
         private readonly Texture2D circleTexture, roundedTexture;
-        private readonly GameObject onFootGroup, vehicleGroup;
+        private readonly GameObject onFootGroup, vehicleGroup, objectiveCard;
         private readonly Text wallet, needsText, prompt, movement;
+        private readonly Text objectiveTitleText, objectiveBodyText;
+        private readonly Button missionsButton;
         private readonly Text speedText, vehicleStatusText, vehicleTitleText;
         private readonly RectTransform speedBarFill;
         private readonly Image interactImage, engineImage;
@@ -32,6 +37,10 @@ namespace SheruBhai.UI
         private int lastBalance = int.MinValue, lastMinute = -1, lastEnergy = -1, lastHunger = -1, lastThirst = -1;
         private const float SpeedBarMaxWidth = 244f;
 
+        public Button MissionsButton => missionsButton;
+        public string WalletDisplayText => wallet.text;
+        public string ObjectiveDisplayText => objectiveBodyText.text;
+
         public MobileHud(GameManager owner, Transform parent, Font uiFont)
         {
             game = owner; root = parent; font = uiFont;
@@ -44,11 +53,21 @@ namespace SheruBhai.UI
             look.rectTransform.offsetMin = look.rectTransform.offsetMax = Vector2.zero;
             look.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, TouchControlKind.Look);
 
-            var title = Image("Identity", root, new Vector2(28, -20), new Vector2(286, 98), new Vector2(0, 1), new Vector2(0, 1), panel, rounded);
+            var title = Image("Identity", root, new Vector2(28, -20), new Vector2(296, 98), new Vector2(0, 1), new Vector2(0, 1), panel, rounded);
             title.rectTransform.pivot = new Vector2(0, 1);
-            Text(title.transform, "SHERU BHAI", new Vector2(14, -8), new Vector2(258, 26), 21, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
-            wallet = Text(title.transform, "", new Vector2(14, -36), new Vector2(258, 24), 17, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
-            needsText = Text(title.transform, "", new Vector2(14, -64), new Vector2(258, 22), 14, new Color(0.78f, 0.90f, 0.86f, 0.95f), new Vector2(0, 1), TextAnchor.MiddleLeft);
+            Text(title.transform, "SHERU BHAI", new Vector2(14, -8), new Vector2(268, 26), 21, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            wallet = Text(title.transform, "", new Vector2(14, -36), new Vector2(268, 24), 17, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            needsText = Text(title.transform, "", new Vector2(14, -64), new Vector2(268, 22), 14, new Color(0.78f, 0.90f, 0.86f, 0.95f), new Vector2(0, 1), TextAnchor.MiddleLeft);
+
+            // Top-center Current Objective Tracker
+            var objBg = Image("Objective Tracker", root, new Vector2(0, -20), new Vector2(450, 74), new Vector2(0.5f, 1), new Vector2(0.5f, 1), panel, rounded);
+            objBg.rectTransform.pivot = new Vector2(0.5f, 1);
+            objBg.raycastTarget = false;
+            objectiveCard = objBg.gameObject;
+            objectiveTitleText = Text(objBg.transform, "", new Vector2(14, -8), new Vector2(422, 22), 15, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
+            objectiveBodyText = Text(objBg.transform, "", new Vector2(14, -34), new Vector2(422, 34), 14, Color.white, new Vector2(0, 1), TextAnchor.UpperLeft);
+            objectiveBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            objectiveCard.SetActive(false);
 
             // On-foot control group (active when walking; hidden while riding)
             onFootGroup = Group("OnFootControls");
@@ -89,6 +108,11 @@ namespace SheruBhai.UI
             var promptPanel = Image("Interaction prompt", root, new Vector2(0, 156), new Vector2(460, 44), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
             promptPanel.raycastTarget = false;
             prompt = Text(promptPanel.transform, "", Vector2.zero, new Vector2(444, 40), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+            var jobsImg = Image("Missions Button", root, new Vector2(-156, -50), new Vector2(124, 54), Vector2.one, Vector2.one, panel, rounded);
+            missionsButton = jobsImg.gameObject.AddComponent<Button>(); missionsButton.targetGraphic = jobsImg;
+            missionsButton.onClick.AddListener(() => game.UI?.OpenMissions());
+            Text(jobsImg.transform, "MISSIONS", Vector2.zero, new Vector2(120, 48), 16, accent, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+
             var pause = Image("Pause", root, new Vector2(-52, -50), new Vector2(64, 54), Vector2.one, Vector2.one, panel, rounded);
             var button = pause.gameObject.AddComponent<Button>(); button.targetGraphic = pause;
             button.onClick.AddListener(game.TogglePause);
@@ -168,7 +192,7 @@ namespace SheruBhai.UI
             {
                 lastBalance = game.Economy.Balance; lastMinute = minute;
                 string period = game.World.Hour >= 6f && game.World.Hour < 19.5f ? "DAY" : "NIGHT";
-                wallet.text = "Rs " + lastBalance + "   " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00") + " " + period;
+                wallet.text = EconomyManager.FormatRupees(lastBalance) + "   " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00") + " " + period;
             }
             if (game.Needs != null)
             {
@@ -181,6 +205,7 @@ namespace SheruBhai.UI
                     needsText.text = "EN " + en + "% · FD " + fd + "% · WT " + wt + "%";
                 }
             }
+            UpdateObjectiveTracker();
 
             bool overlayOpen = game.UI != null && game.UI.IsOverlayOpen;
             var bike = game.Players.ActiveVehicle as MotorcycleController;
@@ -209,6 +234,66 @@ namespace SheruBhai.UI
             prompt.text = string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint;
             interactImage.color = string.IsNullOrEmpty(hint) ? panel : new Color(0.48f, 0.32f, 0.10f, 0.88f);
             movement.text = motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN";
+        }
+
+        private void UpdateObjectiveTracker()
+        {
+            string trackedId = game.Missions != null ? game.Missions.TrackedMissionId : null;
+            if (string.IsNullOrWhiteSpace(trackedId)
+                || !game.Missions.TryGetState(trackedId, out var st)
+                || st.completed || st.status != MissionStatus.Active)
+            {
+                if (objectiveCard.activeSelf) objectiveCard.SetActive(false);
+                return;
+            }
+
+            var def = game.Missions.GetDefinition(trackedId);
+            if (def == null)
+            {
+                if (objectiveCard.activeSelf) objectiveCard.SetActive(false);
+                return;
+            }
+
+            if (!objectiveCard.activeSelf) objectiveCard.SetActive(true);
+            int reward = game.Progression != null ? game.Progression.CalculateMissionReward(def) : def.reward;
+            string timerSuffix = "";
+            if (def.timeLimitGameHours > 0f)
+            {
+                float rem = Mathf.Max(0f, def.timeLimitGameHours - st.elapsedGameHours);
+                int h = (int)rem;
+                int m = Mathf.RoundToInt((rem - h) * 60f);
+                timerSuffix = " · " + h + "h " + m.ToString("00") + "m left";
+            }
+            objectiveTitleText.text = (string.IsNullOrWhiteSpace(def.title) ? def.id : def.title).ToUpperInvariant()
+                + "  (" + EconomyManager.FormatRupees(reward) + ")" + timerSuffix;
+
+            var obj = game.Missions.GetCurrentObjective(trackedId);
+            if (obj != null)
+            {
+                string distText = "";
+                Transform refPos = game.Players.ActiveVehicle != null ? game.Players.ActiveVehicle.transform : player;
+                if (refPos != null && obj.hasMarker)
+                {
+                    Vector3 target = ResolveMarkerTarget(obj);
+                    int meters = Mathf.RoundToInt(Vector3.Distance(refPos.position, target));
+                    distText = " (" + meters + " m)";
+                }
+                objectiveBodyText.text = obj.description + distText;
+            }
+            else
+            {
+                objectiveBodyText.text = "Progress: " + st.progress + " / " + def.EffectiveStepCount;
+            }
+        }
+
+        private static Vector3 ResolveMarkerTarget(MissionObjectiveDefinition obj)
+        {
+            if (!string.IsNullOrWhiteSpace(obj.targetNpcId))
+            {
+                foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsSortMode.None))
+                    if (npc.Definition != null && npc.Definition.id == obj.targetNpcId) return npc.transform.position;
+            }
+            return obj.markerPosition;
         }
 
         public void Dispose()

@@ -29,6 +29,7 @@ namespace SheruBhai.Core
         public UIManager UI { get; private set; }
         public SaveManager Saves { get; private set; }
         public MissionManager Missions { get; private set; }
+        public ProgressionManager Progression { get; private set; }
         public EconomyManager Economy { get; private set; }
         public WorldManager World { get; private set; }
         public PlayerNeeds Needs { get; private set; }
@@ -62,6 +63,7 @@ namespace SheruBhai.Core
                 Economy = new EconomyManager(Settings.startingMoney);
                 Missions = new MissionManager(Economy);
                 foreach (var mission in Resources.LoadAll<MissionDefinition>("Missions")) Missions.Register(mission);
+                Progression = new ProgressionManager(Missions, Economy);
                 World = new WorldManager(Settings.startingHour, Settings.dayLengthMinutes);
                 Needs = new PlayerNeeds(Resources.Load<LifeSimulationSettings>("LifeSimulationSettings"));
                 Saves = new SaveManager(Application.persistentDataPath);
@@ -107,6 +109,7 @@ namespace SheruBhai.Core
                 float deltaHours = World.Hour >= previousHour ? World.Hour - previousHour : (24f - previousHour) + World.Hour;
                 var motor = Players.Current != null ? Players.Current.GetComponent<PlayerMotor>() : null;
                 Needs.Tick(deltaHours, motor != null && motor.IsSprinting, Time.deltaTime);
+                Missions.Tick(deltaHours, Needs);
             }
             UI.Tick();
         }
@@ -137,8 +140,8 @@ namespace SheruBhai.Core
         {
             if (Scenes.IsLoading) return;
             if (!Saves.TryLoad(out var data, out var error)) { UI.ShowMessage(error); return; }
+            Economy.Restore(data.balance, data.totalEarned, data.totalSpent);
             Missions.Restore(data.missions);
-            Economy.Restore(data.balance);
             World.Restore(data.hour);
             Needs.Restore(data.energy, data.hunger, data.thirst);
             Audio.SetVolume(data.volume);
@@ -149,7 +152,8 @@ namespace SheruBhai.Core
         public bool SaveGame()
         {
             if (!hasSession || Scenes.IsLoading) return false;
-            bool ok = Saves.Save(new SaveData { balance = Economy.Balance, hour = World.Hour,
+            bool ok = Saves.Save(new SaveData { balance = Economy.Balance, totalEarned = Economy.TotalEarned,
+                totalSpent = Economy.TotalSpent, hour = World.Hour,
                 volume = Audio.MasterVolume, energy = Needs.Energy, hunger = Needs.Hunger, thirst = Needs.Thirst,
                 missions = Missions.Capture() }, out var error);
             UI.ShowMessage(ok ? "Foundation progress saved." : "Save failed: " + error);

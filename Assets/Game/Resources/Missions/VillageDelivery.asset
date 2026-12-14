@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0f9eaed94045e0d8e00bbbbf2c5147c, type: 3}
+  m_Name: VillageDelivery
+  m_EditorClassIdentifier:
+  id: saanjh.mission.village_delivery
+  title: Village Delivery
+  description: Pick up a ration sack from Ramesh Kirana and deliver it to Neem House 3 in Peepalgaon.
+  category: 1
+  giverNpcId: npc.shopkeeper.ramesh
+  requiredProgress: 1
+  reward: 180
+  bonusReward: 0
+  timeLimitGameHours: 10
+  startGrantItemId: delivery_ration_pack
+  unlockActivityId: unlock.kirana_discount
+  unlockActivityTitle: Peepalgaon Regular (10% Kirana Discount)
+  objectives:
+  - objectiveId: deliver_ration
+    description: Deliver the ration sack to Neem House 3 porch in Peepalgaon.
+    hasMarker: 1
+    markerPosition: {x: 16.8, y: 0.45, z: -69}
+    targetNpcId:
+    requiredItemId: delivery_ration_pack
+    consumeRequiredItem: 1
+    grantItemId:

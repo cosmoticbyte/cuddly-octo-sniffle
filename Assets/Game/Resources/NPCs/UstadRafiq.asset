@@ -55,7 +55,18 @@ MonoBehaviour:
   - "Need a spare bulb or water before heading home? Check my supplies shelf."
   mission: {fileID: 0}
   advancesMissionOnTalk: 0
-  missionOfferLines: []
-  missionActiveLines: []
-  missionCompleteLines: []
+  offeredMission: {fileID: 11400000, guid: 113ec98a279053ed920e1e79b062c69d, type: 2}
+  missionOfferLines:
+  - "Salaam Sheru! Raahi Garage is packed today and I need an extra pair of hands on a Mechanic Job."
+  - "First pick up my Clutch & Spanner crate near the Saanjh Bus Stop lane, then finish the tune-up at my repair bay."
+  - "Finish the shift and I'll pay you cleanly and tune your Raahi 125 for extra pickup."
+  missionActiveLines:
+  - "Grab the Clutch & Spanner crate near the bus stop lane and bring it to the repair bay inside Raahi Garage."
+  - "Follow the golden marker—your tools and workbench are waiting."
+  missionReturnLines: []
+  missionCompleteLines:
+  - "First-class work, bhai! That service job ran smooth as silk."
+  - "Your Raahi 125 now has Express Tuning installed—feel that extra acceleration on the bazaar road!"
+  missionFailedLines:
+  - "Tools are still waiting if you want to take another shot at the repair shift."
   shopCatalog: {fileID: 11400000, guid: f198cee2340057e7879a9c72dd0f1031, type: 2}

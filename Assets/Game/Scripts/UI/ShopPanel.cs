@@ -24,6 +24,7 @@ namespace SheruBhai.UI
         private EconomyManager economy;
         private PlayerInventory inventory;
         private PlayerNeeds needs;
+        private float activeDiscount;
         private Action onClosed;
 
         public bool IsOpen => root.activeSelf && activeCatalog != null;
@@ -70,7 +71,7 @@ namespace SheruBhai.UI
             root.SetActive(false);
         }
 
-        public void Open(ShopCatalog catalog, EconomyManager wallet, PlayerInventory playerInventory, PlayerNeeds playerNeeds, Action closedCallback = null)
+        public void Open(ShopCatalog catalog, EconomyManager wallet, PlayerInventory playerInventory, PlayerNeeds playerNeeds, Action closedCallback = null, float discountFraction = 0f)
         {
             if (catalog == null || wallet == null) return;
             catalog.Validate();
@@ -78,9 +79,12 @@ namespace SheruBhai.UI
             economy = wallet;
             inventory = playerInventory;
             needs = playerNeeds;
+            activeDiscount = Mathf.Clamp(discountFraction, 0f, 0.5f);
             onClosed = closedCallback;
 
-            titleText.text = catalog.shopName.ToUpperInvariant();
+            titleText.text = activeDiscount > 0f
+                ? catalog.shopName.ToUpperInvariant() + " (" + Mathf.RoundToInt(activeDiscount * 100f) + "% OFF)"
+                : catalog.shopName.ToUpperInvariant();
             confirmationText.text = "Tap BUY on any affordable item.";
             RebuildRows();
             RefreshBalanceAndButtons();
@@ -92,7 +96,7 @@ namespace SheruBhai.UI
         {
             if (!IsOpen || index < 0 || index >= currentItems.Count) return false;
             var item = currentItems[index];
-            bool ok = ShopCatalog.TryPurchase(item, economy, inventory, needs, out string message);
+            bool ok = ShopCatalog.TryPurchase(item, economy, inventory, needs, out string message, activeDiscount);
             confirmationText.text = message;
             confirmationText.color = ok ? new Color(0.65f, 0.95f, 0.72f, 1f) : new Color(0.98f, 0.62f, 0.55f, 1f);
             RefreshBalanceAndButtons();
@@ -132,7 +136,8 @@ namespace SheruBhai.UI
                 Label(row.transform, item.displayName, new Vector2(16, -6), new Vector2(260, 26), 20, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
                 string desc = string.IsNullOrEmpty(item.description) ? "Local item" : item.description;
                 Label(row.transform, desc, new Vector2(16, -30), new Vector2(450, 22), 14, new Color(0.76f, 0.84f, 0.86f, 0.92f), new Vector2(0, 1), TextAnchor.MiddleLeft);
-                Label(row.transform, "Rs " + item.price, new Vector2(-156, 0), new Vector2(110, 40), 20,
+                int price = ShopCatalog.EffectivePrice(item, activeDiscount);
+                Label(row.transform, EconomyManager.FormatRupees(price), new Vector2(-156, 0), new Vector2(110, 40), 20,
                     new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(1, 0.5f), TextAnchor.MiddleRight);
 
                 int capturedIndex = i;
@@ -149,10 +154,10 @@ namespace SheruBhai.UI
         private void RefreshBalanceAndButtons()
         {
             if (economy == null) return;
-            balanceText.text = "Money: Rs " + economy.Balance;
+            balanceText.text = "Money: " + EconomyManager.FormatRupees(economy.Balance);
             for (int i = 0; i < buyButtons.Count && i < currentItems.Count; i++)
             {
-                bool affordable = economy.Balance >= currentItems[i].price;
+                bool affordable = economy.CanAfford(ShopCatalog.EffectivePrice(currentItems[i], activeDiscount));
                 var img = buyButtons[i].GetComponent<Image>();
                 if (img != null)
                     img.color = affordable ? new Color(0.16f, 0.44f, 0.28f, 0.96f) : new Color(0.24f, 0.24f, 0.26f, 0.75f);

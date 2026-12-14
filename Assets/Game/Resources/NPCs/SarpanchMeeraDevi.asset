@@ -54,6 +54,7 @@ MonoBehaviour:
   - "Get some rest at home and check in again tomorrow morning."
   mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
   advancesMissionOnTalk: 0
+  offeredMission: {fileID: 0}
   missionOfferLines:
   - "Namaste Sheru! I need someone trustworthy to check on our village work today."
   - "Please speak with Ramesh Kirana at the grocery shop and Hariram Kisan near the fields."
@@ -61,7 +62,9 @@ MonoBehaviour:
   missionActiveLines:
   - "Keep going, Sheru. Speak with both Ramesh Kirana and Hariram Kisan to complete Gaon Ki Baatcheet."
   - "You can check Ramesh near Peepalgaon Kirana and Hariram along the working field plots."
+  missionReturnLines: []
   missionCompleteLines:
   - "Bahut badhiya, Sheru! Both Ramesh and Hariram sent word—your Rs 150 reward has been credited."
   - "Peepalgaon is lucky to have dependable help like you."
+  missionFailedLines: []
   shopCatalog: {fileID: 0}

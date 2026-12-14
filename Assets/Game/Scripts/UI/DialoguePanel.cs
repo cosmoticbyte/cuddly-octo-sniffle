@@ -7,8 +7,8 @@ namespace SheruBhai.UI
     public sealed class DialoguePanel
     {
         private readonly GameObject root;
-        private readonly Text speakerText, roleText, bodyText, progressText, continueLabel, actionLabel;
-        private readonly Button continueButton, closeButton, actionButton;
+        private readonly Text speakerText, roleText, bodyText, progressText, continueLabel, actionLabel, secondaryActionLabel;
+        private readonly Button continueButton, closeButton, actionButton, secondaryActionButton;
         private readonly Action<bool> onVisibilityChanged;
         private DialogueSession session;
 
@@ -17,6 +17,7 @@ namespace SheruBhai.UI
         public Button ContinueButton => continueButton;
         public Button CloseButton => closeButton;
         public Button ActionButton => actionButton;
+        public Button SecondaryActionButton => secondaryActionButton;
 
         public DialoguePanel(Transform parent, Font font, Action<bool> visibilityChanged)
         {
@@ -28,26 +29,28 @@ namespace SheruBhai.UI
             backdrop.offsetMin = backdrop.offsetMax = Vector2.zero;
             root.GetComponent<Image>().color = new Color(0.01f, 0.02f, 0.03f, 0.45f);
 
-            var card = Box("Dialogue Card", root.transform, new Vector2(0, 34), new Vector2(880, 260),
+            var card = Box("Dialogue Card", root.transform, new Vector2(0, 30), new Vector2(960, 270),
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Color(0.04f, 0.08f, 0.10f, 0.96f));
 
-            speakerText = Label(card.transform, "NPC Name", new Vector2(28, -18), new Vector2(520, 34), 26,
+            speakerText = Label(card.transform, "NPC Name", new Vector2(28, -18), new Vector2(540, 34), 26,
                 new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(0, 1), TextAnchor.MiddleLeft, font);
-            roleText = Label(card.transform, "ROLE", new Vector2(-28, -20), new Vector2(260, 26), 16,
+            roleText = Label(card.transform, "ROLE", new Vector2(-28, -20), new Vector2(320, 26), 16,
                 new Color(0.75f, 0.85f, 0.88f, 0.9f), new Vector2(1, 1), TextAnchor.MiddleRight, font);
-            bodyText = Label(card.transform, "", new Vector2(28, -64), new Vector2(824, 118), 22,
+            bodyText = Label(card.transform, "", new Vector2(28, -64), new Vector2(904, 122), 21,
                 Color.white, new Vector2(0, 1), TextAnchor.UpperLeft, font);
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             bodyText.verticalOverflow = VerticalWrapMode.Truncate;
-            progressText = Label(card.transform, "1 / 1", new Vector2(28, 22), new Vector2(120, 32), 17,
+            progressText = Label(card.transform, "1 / 1", new Vector2(28, 22), new Vector2(100, 32), 17,
                 new Color(0.78f, 0.82f, 0.84f, 0.9f), new Vector2(0, 0), TextAnchor.MiddleLeft, font);
 
-            closeButton = MakeButton(card.transform, "Dialogue Close", "CLOSE", new Vector2(-24, 18), new Vector2(146, 50),
+            closeButton = MakeButton(card.transform, "Dialogue Close", "CLOSE", new Vector2(-20, 18), new Vector2(126, 50),
                 new Vector2(1, 0), new Color(0.36f, 0.16f, 0.14f, 0.95f), font, out _, Close);
-            continueButton = MakeButton(card.transform, "Dialogue Continue", "CONTINUE", new Vector2(-186, 18), new Vector2(176, 50),
+            continueButton = MakeButton(card.transform, "Dialogue Continue", "CONTINUE", new Vector2(-158, 18), new Vector2(158, 50),
                 new Vector2(1, 0), new Color(0.16f, 0.40f, 0.34f, 0.96f), font, out continueLabel, Continue);
-            actionButton = MakeButton(card.transform, "Dialogue Action", "ACTION", new Vector2(-378, 18), new Vector2(224, 50),
+            actionButton = MakeButton(card.transform, "Dialogue Action", "ACTION", new Vector2(-328, 18), new Vector2(204, 50),
                 new Vector2(1, 0), new Color(0.62f, 0.42f, 0.12f, 0.96f), font, out actionLabel, TriggerAction);
+            secondaryActionButton = MakeButton(card.transform, "Dialogue Secondary Action", "MISSION", new Vector2(-544, 18), new Vector2(226, 50),
+                new Vector2(1, 0), new Color(0.20f, 0.36f, 0.56f, 0.96f), font, out secondaryActionLabel, TriggerSecondaryAction);
 
             root.SetActive(false);
         }
@@ -74,7 +77,14 @@ namespace SheruBhai.UI
             if (session == null || !session.HasAction) return;
             var current = session;
             current.TriggerAction();
-            // Action may have opened another panel (like Shop) or closed dialogue.
+            if (session == current && !current.IsClosed) Refresh();
+        }
+
+        public void TriggerSecondaryAction()
+        {
+            if (session == null || !session.HasSecondaryAction) return;
+            var current = session;
+            current.TriggerSecondaryAction();
             if (session == current && !current.IsClosed) Refresh();
         }
 
@@ -104,6 +114,8 @@ namespace SheruBhai.UI
             continueLabel.text = session.HasNext ? "CONTINUE" : "FINISH";
             actionButton.gameObject.SetActive(session.HasAction);
             if (session.HasAction) actionLabel.text = session.ActionLabel.ToUpperInvariant();
+            secondaryActionButton.gameObject.SetActive(session.HasSecondaryAction);
+            if (session.HasSecondaryAction) secondaryActionLabel.text = session.SecondaryActionLabel.ToUpperInvariant();
         }
 
         private static GameObject Box(string name, Transform parent, Vector2 pos, Vector2 size, Vector2 min, Vector2 max, Vector2 pivot, Color color)
@@ -137,7 +149,7 @@ namespace SheruBhai.UI
             var button = go.AddComponent<Button>();
             button.targetGraphic = go.GetComponent<Image>();
             button.onClick.AddListener(onClick);
-            label = Label(go.transform, caption, Vector2.zero, size, 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter, font);
+            label = Label(go.transform, caption, Vector2.zero, size, 17, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter, font);
             return button;
         }
     }

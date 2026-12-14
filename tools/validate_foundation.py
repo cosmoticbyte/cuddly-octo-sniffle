@@ -113,6 +113,9 @@ check('kiranaShop' in world and len(world.get('npcs', [])) >= 5, 'SaanjhValley m
 check((ROOT/'Assets/Game/Resources/LifeSimulationSettings.asset').exists(), 'Missing LifeSimulationSettings asset')
 check((ROOT/'Assets/Game/Resources/Shops/KiranaShop.asset').exists(), 'Missing KiranaShop asset')
 check((ROOT/'Assets/Game/Resources/Missions/CommunityCheck.asset').exists(), 'Missing CommunityCheck mission asset')
+check((ROOT/'Assets/Game/Resources/Missions/VillageDelivery.asset').exists(), 'Missing VillageDelivery mission asset')
+check((ROOT/'Assets/Game/Resources/Missions/MechanicJob.asset').exists(), 'Missing MechanicJob mission asset')
+check((ROOT/'Assets/Game/Resources/Missions/TownErrand.asset').exists(), 'Missing TownErrand mission asset')
 check('NavMeshBuilder.BuildNavMeshData' in (ROOT/'Assets/Game/Scripts/World/WorldNavMesh.cs').read_text(), 'Runtime NavMeshBuilder integration missing')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']

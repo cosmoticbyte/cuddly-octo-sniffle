@@ -2,6 +2,7 @@ using System;
 using SheruBhai.Core;
 using SheruBhai.Economy;
 using SheruBhai.Inventory;
+using SheruBhai.Mission;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -18,12 +19,18 @@ namespace SheruBhai.UI
         private readonly MobileHud mobileHud;
         private readonly DialoguePanel dialoguePanel;
         private readonly ShopPanel shopPanel;
+        private readonly MissionPanel missionPanel;
+        private readonly MissionCompletePanel missionCompletePanel;
         private readonly Font font;
         private readonly GameObject eventObject;
+        private MissionCompletionRecord pendingCompletion;
         private float messageUntil;
         public DialoguePanel Dialogue => dialoguePanel;
         public ShopPanel Shop => shopPanel;
-        public bool IsOverlayOpen => dialoguePanel.IsOpen || shopPanel.IsOpen;
+        public MissionPanel Missions => missionPanel;
+        public MissionCompletePanel MissionComplete => missionCompletePanel;
+        public MobileHud Hud => mobileHud;
+        public bool IsOverlayOpen => dialoguePanel.IsOpen || shopPanel.IsOpen || missionPanel.IsOpen || missionCompletePanel.IsOpen;
         public UIManager(GameManager game, Transform parent)
         {
             this.game = game;
@@ -61,29 +68,75 @@ namespace SheruBhai.UI
             mobileHud = new MobileHud(game, hud.transform, font);
             dialoguePanel = new DialoguePanel(safeArea, font, _ => SyncOverlayState());
             shopPanel = new ShopPanel(safeArea, font, _ => SyncOverlayState());
+            missionPanel = new MissionPanel(safeArea, font, _ => SyncOverlayState());
+            missionCompletePanel = new MissionCompletePanel(safeArea, font, _ => SyncOverlayState());
             message = Label(safeArea, "", 250, 19);
             message.rectTransform.sizeDelta = new Vector2(650, 80);
             game.StateChanged += Refresh;
+            game.Missions.MissionCompleted += OnMissionCompleted;
+            game.Missions.MissionFailed += OnMissionFailed;
         }
         public void OpenDialogue(DialogueSession session)
         {
             if (session == null) return;
             if (shopPanel.IsOpen) shopPanel.Close();
+            if (missionPanel.IsOpen) missionPanel.Close();
             dialoguePanel.Open(session);
         }
         public void OpenShop(ShopCatalog catalog, PlayerInventory inventory, Action onClosed = null)
         {
             if (catalog == null) return;
             if (dialoguePanel.IsOpen) dialoguePanel.Close();
-            shopPanel.Open(catalog, game.Economy, inventory, game.Needs, onClosed);
+            if (missionPanel.IsOpen) missionPanel.Close();
+            float discount = game.Progression != null && catalog.shopId == "peepalgaon.kirana"
+                ? game.Progression.KiranaDiscountFraction
+                : 0f;
+            shopPanel.Open(catalog, game.Economy, inventory, game.Needs, onClosed, discount);
+        }
+        public void OpenMissions()
+        {
+            if (game.State != GameState.Playing) return;
+            if (dialoguePanel.IsOpen) dialoguePanel.Close();
+            if (shopPanel.IsOpen) shopPanel.Close();
+            if (missionCompletePanel.IsOpen) missionCompletePanel.Close();
+            missionPanel.Open(game.Missions, game.Progression, game.Economy);
         }
         public void CloseOverlays()
         {
+            pendingCompletion = null;
             if (dialoguePanel.IsOpen) dialoguePanel.Close();
             if (shopPanel.IsOpen) shopPanel.Close();
+            if (missionPanel.IsOpen) missionPanel.Close();
+            if (missionCompletePanel.IsOpen) missionCompletePanel.Close();
             SyncOverlayState();
         }
-        private void SyncOverlayState() => game.Input.SetUiOverlayOpen(IsOverlayOpen);
+        private void OnMissionCompleted(MissionCompletionRecord record)
+        {
+            if (record == null || game.State != GameState.Playing) return;
+            if (dialoguePanel.IsOpen || shopPanel.IsOpen)
+            {
+                pendingCompletion = record;
+                return;
+            }
+            if (missionPanel.IsOpen) missionPanel.Close();
+            missionCompletePanel.Show(record, game.Progression);
+        }
+        private void OnMissionFailed(MissionDefinition def, string reason)
+        {
+            if (def == null) return;
+            ShowMessage("Mission failed: " + def.title + " — " + reason);
+            if (missionPanel.IsOpen) missionPanel.Refresh();
+        }
+        private void SyncOverlayState()
+        {
+            if (pendingCompletion != null && !dialoguePanel.IsOpen && !shopPanel.IsOpen && game.State == GameState.Playing)
+            {
+                var queued = pendingCompletion;
+                pendingCompletion = null;
+                missionCompletePanel.Show(queued, game.Progression);
+            }
+            game.Input.SetUiOverlayOpen(IsOverlayOpen);
+        }
         private GameObject Panel(string name)
         {
             var panel = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -150,6 +203,11 @@ namespace SheruBhai.UI
         public void Dispose()
         {
             game.StateChanged -= Refresh;
+            if (game.Missions != null)
+            {
+                game.Missions.MissionCompleted -= OnMissionCompleted;
+                game.Missions.MissionFailed -= OnMissionFailed;
+            }
             mobileHud.Dispose();
             if (root != null) UnityEngine.Object.Destroy(root);
             if (eventObject != null) UnityEngine.Object.Destroy(eventObject);

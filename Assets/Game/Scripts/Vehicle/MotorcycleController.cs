@@ -295,7 +295,8 @@ namespace SheruBhai.Vehicle
                 }
                 else if (Mathf.Abs(accel) > 0.001f)
                 {
-                    body.AddForce(forward * (accel * body.mass), ForceMode.Force);
+                    float tuning = accel > 0f && game != null && game.Progression != null ? game.Progression.BikeTuningMultiplier : 1f;
+                    body.AddForce(forward * (accel * tuning * body.mass), ForceMode.Force);
                 }
 
                 // Clamp overspeed softly along forward axis

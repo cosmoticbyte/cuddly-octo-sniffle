@@ -35,9 +35,12 @@ namespace SheruBhai.NPC
         public string[] nightLines;
         public MissionDefinition mission;
         public bool advancesMissionOnTalk;
+        public MissionDefinition offeredMission;
         public string[] missionOfferLines;
         public string[] missionActiveLines;
+        public string[] missionReturnLines;
         public string[] missionCompleteLines;
+        public string[] missionFailedLines;
         public ShopCatalog shopCatalog;
 
         public void Validate()

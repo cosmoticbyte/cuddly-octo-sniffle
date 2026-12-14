@@ -39,21 +39,30 @@ namespace SheruBhai.Economy
             }
         }
 
+        public static int EffectivePrice(ShopItem item, float discountFraction = 0f)
+        {
+            if (item == null || item.price <= 0) return 0;
+            float clamped = Mathf.Clamp(discountFraction, 0f, 0.5f);
+            return Mathf.Max(1, Mathf.RoundToInt(item.price * (1f - clamped)));
+        }
+
         public static bool TryPurchase(
             ShopItem item,
             EconomyManager economy,
             PlayerInventory inventory,
             PlayerNeeds needs,
-            out string confirmation)
+            out string confirmation,
+            float discountFraction = 0f)
         {
             if (item == null || economy == null || item.price <= 0)
             {
                 confirmation = "Item unavailable.";
                 return false;
             }
-            if (economy.Balance < item.price)
+            int finalPrice = EffectivePrice(item, discountFraction);
+            if (!economy.CanAfford(finalPrice))
             {
-                confirmation = "Not enough money for " + item.displayName + " (Need Rs " + item.price + ").";
+                confirmation = "Not enough money for " + item.displayName + " (Need " + EconomyManager.FormatRupees(finalPrice) + ").";
                 return false;
             }
             if (inventory != null && !inventory.TryAdd(item.id))
@@ -61,7 +70,7 @@ namespace SheruBhai.Economy
                 confirmation = "Inventory limit reached for " + item.displayName + ".";
                 return false;
             }
-            if (!economy.TrySpend(item.price))
+            if (!economy.TrySpend(finalPrice, "Shop: " + item.displayName))
             {
                 inventory?.TryRemove(item.id);
                 confirmation = "Purchase could not be completed.";
@@ -73,7 +82,7 @@ namespace SheruBhai.Economy
 
             string carried = inventory != null ? " Carrying: " + inventory.Count(item.id) + "." : "";
             string boost = FormatBoost(item);
-            confirmation = "Bought " + item.displayName + " for Rs " + item.price + "." + boost + carried;
+            confirmation = "Bought " + item.displayName + " for " + EconomyManager.FormatRupees(finalPrice) + "." + boost + carried;
             return true;
         }
 

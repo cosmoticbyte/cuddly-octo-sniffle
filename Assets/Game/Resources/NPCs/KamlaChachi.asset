@@ -61,7 +61,20 @@ MonoBehaviour:
   - "Head back inside your courtyard home and rest until morning."
   mission: {fileID: 0}
   advancesMissionOnTalk: 0
-  missionOfferLines: []
-  missionActiveLines: []
-  missionCompleteLines: []
+  offeredMission: {fileID: 11400000, guid: 07bb43f8fc225b1dbc26b3972a88021b, type: 2}
+  missionOfferLines:
+  - "Jeete raho Sheru! Could you run a quick Town Errand for me up in Saanjh Bazaar?"
+  - "Visit the spice stall at Saanjh Haat, pick up my haldi-jeera parcel, and bring it back to me here in Peepalgaon."
+  - "I will pay you for your ride and put in a good word across the bazaar."
+  missionActiveLines:
+  - "Thank you beta! The spice parcel is waiting at Saanjh Haat in town."
+  - "Bring it right back to me once you pick it up."
+  missionReturnLines:
+  - "Aha, you brought my Saanjh Haat spice parcel safely! The aroma alone tells me it's fresh."
+  - "Tap Complete Mission so I can hand over your payment, beta."
+  missionCompleteLines:
+  - "Khush raho Sheru! Because of your help, everyone in Saanjh Bazaar trusts you as a reliable courier."
+  - "Enjoy the extra bonus on local errands and stop by anytime."
+  missionFailedLines:
+  - "No problem beta—if you want to head up to Saanjh Haat again, just tap Retry Mission."
   shopCatalog: {fileID: 0}

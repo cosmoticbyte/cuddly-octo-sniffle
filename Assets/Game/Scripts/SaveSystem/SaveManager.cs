@@ -13,6 +13,8 @@ namespace SheruBhai.SaveSystem
     {
         public int version = 1;
         public int balance;
+        public int totalEarned;
+        public int totalSpent;
         public float hour;
         public float volume;
         public float energy = 100f;
@@ -100,7 +102,8 @@ namespace SheruBhai.SaveSystem
         }
         public static void Validate(SaveData data)
         {
-            if (data == null || data.version != 1 || data.balance < 0 || !Finite(data.hour) || data.hour < 0f || data.hour >= 24f
+            if (data == null || data.version != 1 || data.balance < 0 || data.totalEarned < 0 || data.totalSpent < 0
+                || !Finite(data.hour) || data.hour < 0f || data.hour >= 24f
                 || !Finite(data.volume) || data.volume < 0f || data.volume > 1f
                 || !Finite(data.energy) || data.energy < 0f || data.energy > 100f
                 || !Finite(data.hunger) || data.hunger < 0f || data.hunger > 100f
@@ -109,7 +112,8 @@ namespace SheruBhai.SaveSystem
                 throw new InvalidDataException("Unsupported or invalid save data.");
             var ids = new HashSet<string>();
             foreach (var state in data.missions)
-                if (state == null || string.IsNullOrWhiteSpace(state.id) || state.progress < 0 || !ids.Add(state.id))
+                if (state == null || string.IsNullOrWhiteSpace(state.id) || state.progress < 0 || state.paidReward < 0
+                    || !Finite(state.elapsedGameHours) || state.elapsedGameHours < 0f || !ids.Add(state.id))
                     throw new InvalidDataException("Invalid mission state.");
         }
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

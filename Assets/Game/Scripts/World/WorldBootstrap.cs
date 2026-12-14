@@ -20,11 +20,15 @@ namespace SheruBhai.World
         public Transform Content => content;
         public Terrain Terrain { get; private set; }
         public WorldNavMesh NavMeshHost { get; private set; }
+        public MissionMarkerHost MissionMarker { get; private set; }
         private void Awake()
         {
             Build();
             Physics.SyncTransforms();
             BuildRuntimeNavMeshAndNpcs();
+            MissionMarker = GetComponent<MissionMarkerHost>();
+            if (MissionMarker == null) MissionMarker = gameObject.AddComponent<MissionMarkerHost>();
+            MissionMarker.Initialize(definition.emissive);
             var cameraObject = new GameObject("Main Camera", typeof(UnityEngine.Camera), typeof(AudioListener));
             cameraObject.transform.SetParent(transform, false); cameraObject.tag = "MainCamera";
             var camera = cameraObject.GetComponent<UnityEngine.Camera>(); camera.clearFlags = CameraClearFlags.Skybox;
@@ -64,6 +68,7 @@ namespace SheruBhai.World
             Roads();
             Motorcycle(instantiatePrefab);
             foreach (var site in definition.sites) Site(site, instantiatePrefab);
+            Phase6MissionProps();
             FarmsAndWater();
             Vegetation(instantiatePrefab);
             for (int z = -120; z <= 120; z += 24) StreetLight(z % 48 == 0 ? -6 : 6, z);
@@ -253,6 +258,44 @@ namespace SheruBhai.World
             board.startsRoute = starts; board.definition = Resources.Load<MissionDefinition>("Missions/VillageTownRoute");
             board.localPromptPoint = Vector3.zero;
             WorldGeometry.Label(parent, starts ? "Town errand\nUSE to accept" : "Errand report\nUSE to finish", local + new Vector3(0, 1.2f, -0.08f), 0.045f);
+        }
+        private void Phase6MissionProps()
+        {
+            // Mission 1 (Village Delivery): Neem House 3 porch delivery box
+            var deliveryBox = Part(content, "Neem House 3 Delivery Drop", new Vector3(16.8f, 0.45f, -69f), new Vector3(1.1f, 0.85f, 1.0f), definition.wood);
+            var deliveryObj = deliveryBox.AddComponent<MissionObjectiveInteractable>();
+            deliveryObj.displayName = "Neem House 3 Porch";
+            deliveryObj.missionId = "saanjh.mission.village_delivery";
+            deliveryObj.objectiveId = "deliver_ration";
+            deliveryObj.actionPrompt = "Deliver Ration Sack (Village Delivery)";
+            deliveryObj.localPromptPoint = Vector3.up * 0.55f;
+
+            // Mission 2 (Mechanic Job): Bazaar spare parts crate near Saanjh Bus Stop / Garage lane
+            var partsCrate = Part(content, "Raahi Spare Parts Crate", new Vector3(20.5f, 0.45f, 58f), new Vector3(1.2f, 0.85f, 1.0f), definition.metal);
+            var partsObj = partsCrate.AddComponent<MissionObjectiveInteractable>();
+            partsObj.displayName = "Spare Parts Crate";
+            partsObj.missionId = "saanjh.mission.mechanic_job";
+            partsObj.objectiveId = "collect_parts";
+            partsObj.actionPrompt = "Collect Clutch & Spanner Kit (Mechanic Job)";
+            partsObj.localPromptPoint = Vector3.up * 0.55f;
+
+            // Mission 2 (Mechanic Job): Repair bay tool station inside Raahi Garage
+            var repairBay = Part(content, "Garage Repair Tool Station", new Vector3(45.2f, 0.6f, 68.2f), new Vector3(1.6f, 1.15f, 0.9f), definition.metal);
+            var repairObj = repairBay.AddComponent<MissionObjectiveInteractable>();
+            repairObj.displayName = "Garage Repair Bay";
+            repairObj.missionId = "saanjh.mission.mechanic_job";
+            repairObj.objectiveId = "repair_workbench";
+            repairObj.actionPrompt = "Complete Bike Service at Workbench (Mechanic Job)";
+            repairObj.localPromptPoint = Vector3.up * 0.6f;
+
+            // Mission 3 (Town Errand): Saanjh Haat spice parcel pickup counter
+            var spiceCounter = Part(content, "Saanjh Haat Spice Parcel Counter", new Vector3(-19.6f, 0.55f, 87.6f), new Vector3(1.4f, 1.0f, 0.9f), definition.brick);
+            var spiceObj = spiceCounter.AddComponent<MissionObjectiveInteractable>();
+            spiceObj.displayName = "Saanjh Haat Spice Stall";
+            spiceObj.missionId = "saanjh.mission.town_errand";
+            spiceObj.objectiveId = "collect_spices";
+            spiceObj.actionPrompt = "Pick Up Spice Parcel for Kamla Chachi (Town Errand)";
+            spiceObj.localPromptPoint = Vector3.up * 0.55f;
         }
         private void FarmsAndWater()
         {

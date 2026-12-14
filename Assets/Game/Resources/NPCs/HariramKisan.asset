@@ -55,7 +55,10 @@ MonoBehaviour:
   - "See you out by the crop rows after dawn."
   mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
   advancesMissionOnTalk: 1
+  offeredMission: {fileID: 0}
   missionOfferLines: []
   missionActiveLines: []
+  missionReturnLines: []
   missionCompleteLines: []
+  missionFailedLines: []
   shopCatalog: {fileID: 0}
