@@ -15,8 +15,10 @@ MonoBehaviour:
   worldName: Saanjh Valley
   seed: 7319
   spawn: {x: 0, y: 0.22, z: -112}
+  vehicleSpawn: {x: 2.7, y: 0.09, z: -106.5}
   housePrefab: {fileID: 1000, guid: cd48d1b5568258d2b4ebdbfc83ad316d, type: 3}
   treePrefab: {fileID: 1000, guid: b3047dd70da25871a99c2053a280e604, type: 3}
+  motorcyclePrefab: {fileID: 1000, guid: 42d5abc260fa541ab5d820b5a36a8c0e, type: 3}
   plaster: {fileID: 2100000, guid: e0761d326e7956cba99e1079ed31b09f, type: 2}
   brick: {fileID: 2100000, guid: fe54471f8d4a547fb700c603979bceed, type: 2}
   roof: {fileID: 2100000, guid: 5cba0c7861b5524082c82c587ddb0644, type: 2}

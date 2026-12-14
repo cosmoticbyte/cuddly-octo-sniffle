@@ -17,14 +17,15 @@ namespace SheruBhai.World
         public string worldName = "Saanjh Valley";
         public int seed = 7319;
         public Vector3 spawn = new Vector3(0, 0.22f, -112);
-        public GameObject housePrefab, treePrefab;
+        public Vector3 vehicleSpawn = new Vector3(2.7f, 0.09f, -106.5f);
+        public GameObject housePrefab, treePrefab, motorcyclePrefab;
         public Material plaster, brick, roof, road, soil, foliage, wood, water, metal, emissive, terrainMaterial, sky;
         public TerrainLayer grassLayer, soilLayer;
         public AudioClip dayAmbience, nightAmbience;
         public WorldSite[] sites;
         public void Validate()
         {
-            if (housePrefab == null || treePrefab == null || plaster == null || brick == null || roof == null || road == null
+            if (housePrefab == null || treePrefab == null || motorcyclePrefab == null || plaster == null || brick == null || roof == null || road == null
                 || soil == null || foliage == null || wood == null || water == null || metal == null || emissive == null
                 || terrainMaterial == null || sky == null || grassLayer == null || soilLayer == null
                 || dayAmbience == null || nightAmbience == null || sites == null)

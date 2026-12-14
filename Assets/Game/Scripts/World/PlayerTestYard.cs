@@ -1,6 +1,7 @@
 using SheruBhai.Interaction;
 using SheruBhai.Mission;
 using SheruBhai.Player;
+using SheruBhai.Vehicle;
 using UnityEngine;
 
 namespace SheruBhai.World
@@ -57,18 +58,16 @@ namespace SheruBhai.World
         }
         private void Vehicle()
         {
-            var bike = new GameObject("Original motorcycle inspection placeholder"); bike.transform.SetParent(transform, false); bike.transform.position = new Vector3(-6, 0, 7);
-            var frame = Block("Bike frame", new Vector3(-6, 0.65f, 7), new Vector3(0.35f, 0.4f, 1.35f)); frame.transform.SetParent(bike.transform, true);
-            var seat = Block("Bike seat", new Vector3(-6, 0.94f, 6.85f), new Vector3(0.45f, 0.12f, 0.85f)); seat.transform.SetParent(bike.transform, true);
-            for (int i = -1; i <= 1; i += 2)
+            var bikeDef = Resources.Load<MotorcycleDefinition>("Vehicles/Raahi125");
+            if (bikeDef != null && bikeDef.prefab != null)
             {
-                var wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder); wheel.name = "Wheel"; wheel.transform.SetParent(bike.transform, false);
-                wheel.transform.localPosition = new Vector3(0, 0.34f, i * 0.72f); wheel.transform.localRotation = Quaternion.Euler(0, 0, 90);
-                wheel.transform.localScale = new Vector3(0.68f, 0.08f, 0.68f); wheel.GetComponent<Renderer>().sharedMaterial = ground;
+                var bike = Instantiate(bikeDef.prefab, new Vector3(-6f, 0.04f, 7f), Quaternion.identity, transform);
+                bike.name = "Raahi 125 motorcycle";
+                return;
             }
-            var inspect = bike.AddComponent<InfoInteractable>(); inspect.kind = InformationKind.Vehicle; inspect.displayName = "Raahi prototype";
-            inspect.localPromptPoint = new Vector3(0, 0.8f, 0);
-            inspect.lines = new[] { "An original motorcycle placeholder. Inspection works; riding comes in Phase 4." };
+            var fallback = new GameObject("Raahi 125 motorcycle", typeof(Rigidbody), typeof(BoxCollider), typeof(MotorcycleController));
+            fallback.transform.SetParent(transform, false);
+            fallback.transform.position = new Vector3(-6f, 0.04f, 7f);
         }
     }
 }

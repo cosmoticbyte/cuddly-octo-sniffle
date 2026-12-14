@@ -9,10 +9,16 @@ namespace SheruBhai.Core
         private readonly InputActionMap gameplay = new InputActionMap("Gameplay");
         private readonly InputActionMap system = new InputActionMap("System");
         private readonly InputAction move, look, jump, interact, run, sprint, pause;
+        private readonly InputAction vehicleThrottle, vehicleBrake, vehicleSteer, vehicleEngine;
         private Vector2 mobileMove, mobileLook;
         private bool mobileRun, mobileSprint, mobileJump, mobileInteract;
+        private bool mobileGas, mobileBrake, mobileSteerLeft, mobileSteerRight, mobileVehicleExit, mobileVehicleEngine;
+
         public bool GameplayEnabled { get; private set; }
-        public Vector2 Move => GameplayEnabled ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove, 1f) : Vector2.zero;
+        public bool InVehicle { get; private set; }
+
+        // On-foot inputs are strictly suppressed while InVehicle is true (mutual exclusivity).
+        public Vector2 Move => GameplayEnabled && !InVehicle ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove, 1f) : Vector2.zero;
         private float lookSensitivity = 1f;
         public float LookSensitivity
         {
@@ -22,11 +28,30 @@ namespace SheruBhai.Core
         public Vector2 Look => GameplayEnabled
             ? (Mouse.current != null && Mouse.current.rightButton.isPressed ? look.ReadValue<Vector2>() * 0.12f : Vector2.zero) + mobileLook
             : Vector2.zero;
-        public bool RunHeld => GameplayEnabled && (run.IsPressed() || mobileRun || mobileMove.sqrMagnitude > 0.4225f);
-        public bool SprintHeld => GameplayEnabled && (sprint.IsPressed() || mobileSprint);
-        public bool JumpPressed => GameplayEnabled && (jump.WasPressedThisFrame() || mobileJump);
-        public bool InteractPressed => GameplayEnabled && (interact.WasPressedThisFrame() || mobileInteract);
+        public bool RunHeld => GameplayEnabled && !InVehicle && (run.IsPressed() || mobileRun || mobileMove.sqrMagnitude > 0.4225f);
+        public bool SprintHeld => GameplayEnabled && !InVehicle && (sprint.IsPressed() || mobileSprint);
+        public bool JumpPressed => GameplayEnabled && !InVehicle && (jump.WasPressedThisFrame() || mobileJump);
+        public bool InteractPressed => GameplayEnabled && !InVehicle && (interact.WasPressedThisFrame() || mobileInteract);
         public bool PausePressed => pause.WasPressedThisFrame();
+
+        // Vehicle inputs are active ONLY while GameplayEnabled && InVehicle.
+        public float VehicleThrottle => GameplayEnabled && InVehicle
+            ? Mathf.Clamp01(Mathf.Max(vehicleThrottle.ReadValue<float>(), mobileGas ? 1f : 0f))
+            : 0f;
+        public float VehicleBrake => GameplayEnabled && InVehicle
+            ? Mathf.Clamp01(Mathf.Max(vehicleBrake.ReadValue<float>(), mobileBrake ? 1f : 0f))
+            : 0f;
+        public float VehicleSteer
+        {
+            get
+            {
+                if (!GameplayEnabled || !InVehicle) return 0f;
+                float mobile = (mobileSteerRight ? 1f : 0f) - (mobileSteerLeft ? 1f : 0f);
+                return Mathf.Clamp(vehicleSteer.ReadValue<float>() + mobile, -1f, 1f);
+            }
+        }
+        public bool VehicleExitPressed => GameplayEnabled && InVehicle && (interact.WasPressedThisFrame() || mobileVehicleExit);
+        public bool VehicleEnginePressed => GameplayEnabled && InVehicle && (vehicleEngine.WasPressedThisFrame() || mobileVehicleEngine);
 
         public InputManager()
         {
@@ -39,6 +64,26 @@ namespace SheruBhai.Core
             interact = gameplay.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
             run = gameplay.AddAction("Run", InputActionType.Button, "<Keyboard>/leftShift");
             sprint = gameplay.AddAction("Sprint", InputActionType.Button, "<Keyboard>/leftCtrl");
+
+            vehicleThrottle = gameplay.AddAction("VehicleThrottle", InputActionType.Value, expectedControlLayout: "Axis");
+            vehicleThrottle.AddBinding("<Keyboard>/w");
+            vehicleThrottle.AddBinding("<Keyboard>/upArrow");
+            vehicleThrottle.AddBinding("<Gamepad>/rightTrigger");
+
+            vehicleBrake = gameplay.AddAction("VehicleBrake", InputActionType.Value, expectedControlLayout: "Axis");
+            vehicleBrake.AddBinding("<Keyboard>/s");
+            vehicleBrake.AddBinding("<Keyboard>/downArrow");
+            vehicleBrake.AddBinding("<Keyboard>/space");
+            vehicleBrake.AddBinding("<Gamepad>/leftTrigger");
+
+            vehicleSteer = gameplay.AddAction("VehicleSteer", InputActionType.Value, expectedControlLayout: "Axis");
+            vehicleSteer.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/a").With("Positive", "<Keyboard>/d");
+            vehicleSteer.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/leftArrow").With("Positive", "<Keyboard>/rightArrow");
+            vehicleSteer.AddBinding("<Gamepad>/leftStick/x");
+
+            vehicleEngine = gameplay.AddAction("VehicleEngine", InputActionType.Button, "<Keyboard>/f");
+            vehicleEngine.AddBinding("<Gamepad>/buttonNorth");
+
             pause = system.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             system.Enable();
         }
@@ -48,7 +93,13 @@ namespace SheruBhai.Core
             if (enabled) gameplay.Enable(); else gameplay.Disable();
             ResetMobile();
         }
-        // Owned touch UI pointers feed this boundary before PlayerMotor.Update (order 100).
+        public void SetVehicleMode(bool inVehicle)
+        {
+            if (InVehicle == inVehicle) return;
+            InVehicle = inVehicle;
+            ResetMobile();
+        }
+        // Owned touch UI pointers feed this boundary before PlayerMotor / MotorcycleController update.
         public void SetMobileMove(Vector2 value) => mobileMove = Vector2.ClampMagnitude(value, 1f);
         public void AddMobileLook(Vector2 delta) => mobileLook += delta;
         public void ClearMobileLook() => mobileLook = Vector2.zero;
@@ -56,8 +107,25 @@ namespace SheruBhai.Core
         public void SetMobileSprint(bool held) => mobileSprint = held;
         public void QueueMobileJump() => mobileJump = true;
         public void QueueMobileInteraction() => mobileInteract = true;
-        public void EndFrame() { mobileLook = Vector2.zero; mobileJump = mobileInteract = false; }
-        public void ResetMobile() { mobileMove = mobileLook = Vector2.zero; mobileRun = mobileSprint = mobileJump = mobileInteract = false; }
+
+        public void SetMobileThrottle(bool held) => mobileGas = held;
+        public void SetMobileBrake(bool held) => mobileBrake = held;
+        public void SetMobileSteerLeft(bool held) => mobileSteerLeft = held;
+        public void SetMobileSteerRight(bool held) => mobileSteerRight = held;
+        public void QueueMobileVehicleExit() => mobileVehicleExit = true;
+        public void QueueMobileVehicleEngine() => mobileVehicleEngine = true;
+
+        public void EndFrame()
+        {
+            mobileLook = Vector2.zero;
+            mobileJump = mobileInteract = mobileVehicleExit = mobileVehicleEngine = false;
+        }
+        public void ResetMobile()
+        {
+            mobileMove = mobileLook = Vector2.zero;
+            mobileRun = mobileSprint = mobileJump = mobileInteract = false;
+            mobileGas = mobileBrake = mobileSteerLeft = mobileSteerRight = mobileVehicleExit = mobileVehicleEngine = false;
+        }
         public void Dispose() { gameplay.Dispose(); system.Dispose(); }
     }
 }

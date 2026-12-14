@@ -2,6 +2,7 @@ using System;
 using SheruBhai.Core;
 using SheruBhai.Interaction;
 using SheruBhai.Player;
+using SheruBhai.Vehicle;
 using SheruBhai.World;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,55 +16,110 @@ namespace SheruBhai.UI
         private readonly Font font;
         private readonly Sprite circle, rounded;
         private readonly Texture2D circleTexture, roundedTexture;
+        private readonly GameObject onFootGroup, vehicleGroup;
         private readonly Text wallet, prompt, movement;
-        private readonly Image interactImage;
+        private readonly Text speedText, vehicleStatusText, vehicleTitleText;
+        private readonly RectTransform speedBarFill;
+        private readonly Image interactImage, engineImage;
         private readonly Color panel = new Color(0.035f, 0.07f, 0.08f, 0.73f);
         private readonly Color accent = new Color(0.96f, 0.72f, 0.35f, 0.95f);
+        private readonly Color gasTint = new Color(0.14f, 0.42f, 0.24f, 0.86f);
+        private readonly Color brakeTint = new Color(0.50f, 0.14f, 0.12f, 0.86f);
         private Transform player;
         private PlayerInteractor interactor;
         private PlayerMotor motor;
         private WorldBootstrap world;
         private int lastBalance = int.MinValue, lastMinute = -1;
+        private const float SpeedBarMaxWidth = 244f;
+
         public MobileHud(GameManager owner, Transform parent, Font uiFont)
         {
             game = owner; root = parent; font = uiFont;
             circleTexture = Shape(true); roundedTexture = Shape(false);
             circle = Sprite.Create(circleTexture, new Rect(0, 0, 64, 64), Vector2.one * 0.5f);
             rounded = Sprite.Create(roundedTexture, new Rect(0, 0, 64, 64), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, Vector4.one * 16);
-            // First sibling: actions/pause/joystick are above the look surface in raycast order.
+
+            // First sibling: actions/pause/joystick/vehicle buttons sit above the look surface in raycast order.
             var look = Image("Look area", root, Vector2.zero, Vector2.zero, new Vector2(0.45f, 0), Vector2.one, Color.clear, null);
             look.rectTransform.offsetMin = look.rectTransform.offsetMax = Vector2.zero;
             look.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, TouchControlKind.Look);
+
             var title = Image("Identity", root, new Vector2(28, -24), new Vector2(250, 76), new Vector2(0, 1), new Vector2(0, 1), panel, rounded);
             title.rectTransform.pivot = new Vector2(0, 1);
             Text(title.transform, "SHERU BHAI", new Vector2(14, -8), new Vector2(220, 28), 22, accent, new Vector2(0, 1), TextAnchor.MiddleLeft);
             wallet = Text(title.transform, "", new Vector2(14, -38), new Vector2(220, 24), 18, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
-            var joystick = Image("Move joystick", root, new Vector2(140, 142), new Vector2(180, 180), Vector2.zero, Vector2.zero, panel, circle);
+
+            // On-foot control group (active when walking; hidden while riding)
+            onFootGroup = Group("OnFootControls");
+            var joystick = Image("Move joystick", onFootGroup.transform, new Vector2(140, 142), new Vector2(180, 180), Vector2.zero, Vector2.zero, panel, circle);
             var ring = Image("Joystick ring", joystick.transform, Vector2.zero, new Vector2(142, 142), Vector2.one * 0.5f, Vector2.one * 0.5f, new Color(1, 1, 1, 0.06f), circle);
             ring.raycastTarget = false;
             var knob = Image("Joystick knob", joystick.transform, Vector2.zero, new Vector2(64, 64), Vector2.one * 0.5f, Vector2.one * 0.5f, accent, circle);
             knob.raycastTarget = false;
             joystick.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, TouchControlKind.Joystick, knob.rectTransform);
-            movement = Text(root, "WALK / RUN", new Vector2(40, 26), new Vector2(240, 25), 16, Color.white, Vector2.zero, TextAnchor.MiddleCenter);
-            Action("Jump", "JUMP", new Vector2(-82, 104), 100, TouchControlKind.Jump);
-            Action("Sprint", "SPRINT\nHOLD", new Vector2(-207, 78), 90, TouchControlKind.Sprint);
-            interactImage = Action("Interact", "USE", new Vector2(-95, 236), 88, TouchControlKind.Interact);
+            movement = Text(onFootGroup.transform, "WALK / RUN", new Vector2(40, 26), new Vector2(240, 25), 16, Color.white, Vector2.zero, TextAnchor.MiddleCenter);
+            Action(onFootGroup.transform, "Jump", "JUMP", new Vector2(-82, 104), 100, TouchControlKind.Jump, panel);
+            Action(onFootGroup.transform, "Sprint", "SPRINT\nHOLD", new Vector2(-207, 78), 90, TouchControlKind.Sprint, panel);
+            interactImage = Action(onFootGroup.transform, "Interact", "USE", new Vector2(-95, 236), 88, TouchControlKind.Interact, panel);
+
+            // Vehicle driving control & speedometer group (active ONLY while riding)
+            vehicleGroup = Group("VehicleControls");
+            VehicleButton(vehicleGroup.transform, "Steer Left", "< LEFT", new Vector2(96, 114), new Vector2(124, 104), Vector2.zero, TouchControlKind.VehicleSteerLeft, panel);
+            VehicleButton(vehicleGroup.transform, "Steer Right", "RIGHT >", new Vector2(236, 114), new Vector2(124, 104), Vector2.zero, TouchControlKind.VehicleSteerRight, panel);
+            VehicleButton(vehicleGroup.transform, "Accelerator", "GAS", new Vector2(-88, 122), new Vector2(118, 126), new Vector2(1, 0), TouchControlKind.VehicleGas, gasTint);
+            VehicleButton(vehicleGroup.transform, "Brake", "BRAKE\nREV", new Vector2(-224, 106), new Vector2(118, 96), new Vector2(1, 0), TouchControlKind.VehicleBrake, brakeTint);
+            VehicleButton(vehicleGroup.transform, "Exit Vehicle", "EXIT", new Vector2(-88, 256), new Vector2(104, 64), new Vector2(1, 0), TouchControlKind.VehicleExit, panel);
+            engineImage = VehicleButton(vehicleGroup.transform, "Engine Toggle", "ENGINE", new Vector2(-214, 256), new Vector2(114, 64), new Vector2(1, 0), TouchControlKind.VehicleEngine, panel);
+
+            var dash = Image("Vehicle Dashboard", vehicleGroup.transform, new Vector2(0, 72), new Vector2(290, 104), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
+            dash.raycastTarget = false;
+            vehicleTitleText = Text(dash.transform, "RAAHI 125", new Vector2(0, -10), new Vector2(268, 22), 14, accent, new Vector2(0.5f, 1), TextAnchor.MiddleCenter);
+            speedText = Text(dash.transform, "0 km/h", new Vector2(0, -32), new Vector2(268, 34), 28, Color.white, new Vector2(0.5f, 1), TextAnchor.MiddleCenter);
+            var barBg = Image("Speed bar bg", dash.transform, new Vector2(0, -68), new Vector2(SpeedBarMaxWidth, 8), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(1, 1, 1, 0.14f), rounded);
+            barBg.raycastTarget = false;
+            var barFill = Image("Speed bar fill", barBg.transform, Vector2.zero, new Vector2(0, 8), new Vector2(0, 0.5f), new Vector2(0, 0.5f), accent, rounded);
+            barFill.rectTransform.pivot = new Vector2(0, 0.5f);
+            barFill.raycastTarget = false;
+            speedBarFill = barFill.rectTransform;
+            vehicleStatusText = Text(dash.transform, "ENGINE OFF", new Vector2(0, -80), new Vector2(272, 22), 14, Color.white, new Vector2(0.5f, 1), TextAnchor.MiddleCenter);
+            vehicleGroup.SetActive(false);
+
             Text(root, "DRAG TO LOOK", new Vector2(-240, 330), new Vector2(200, 24), 14, new Color(1, 1, 1, 0.48f), new Vector2(1, 0), TextAnchor.MiddleCenter);
-            var promptPanel = Image("Interaction prompt", root, new Vector2(0, 120), new Vector2(460, 48), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
+            var promptPanel = Image("Interaction prompt", root, new Vector2(0, 156), new Vector2(460, 44), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
             promptPanel.raycastTarget = false;
-            prompt = Text(promptPanel.transform, "", Vector2.zero, new Vector2(444, 44), 19, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+            prompt = Text(promptPanel.transform, "", Vector2.zero, new Vector2(444, 40), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
             var pause = Image("Pause", root, new Vector2(-52, -50), new Vector2(64, 54), Vector2.one, Vector2.one, panel, rounded);
             var button = pause.gameObject.AddComponent<Button>(); button.targetGraphic = pause;
             button.onClick.AddListener(game.TogglePause);
             Text(pause.transform, "II", Vector2.zero, new Vector2(60, 48), 25, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
         }
-        private Image Action(string name, string label, Vector2 position, float size, TouchControlKind kind)
+
+        private GameObject Group(string name)
         {
-            var image = Image(name, root, position, Vector2.one * size, new Vector2(1, 0), new Vector2(1, 0), panel, circle);
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(root, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return go;
+        }
+
+        private Image Action(Transform parent, string name, string label, Vector2 position, float size, TouchControlKind kind, Color tint)
+        {
+            var image = Image(name, parent, position, Vector2.one * size, new Vector2(1, 0), new Vector2(1, 0), tint, circle);
             image.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, kind);
             Text(image.transform, label, Vector2.zero, new Vector2(size - 6, size - 8), 17, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
             return image;
         }
+
+        private Image VehicleButton(Transform parent, string name, string label, Vector2 position, Vector2 size, Vector2 anchor, TouchControlKind kind, Color tint)
+        {
+            var image = Image(name, parent, position, size, anchor, anchor, tint, rounded);
+            image.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, kind);
+            Text(image.transform, label, Vector2.zero, new Vector2(size.x - 8, size.y - 8), 19, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+            return image;
+        }
+
         private static Image Image(string name, Transform parent, Vector2 position, Vector2 size, Vector2 min, Vector2 max, Color color, Sprite sprite)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image)); obj.transform.SetParent(parent, false);
@@ -73,6 +129,7 @@ namespace SheruBhai.UI
             if (sprite != null && sprite.border != Vector4.zero) image.type = UnityEngine.UI.Image.Type.Sliced;
             return image;
         }
+
         private Text Text(Transform parent, string value, Vector2 position, Vector2 size, int fontSize, Color color, Vector2 anchor, TextAnchor alignment)
         {
             var obj = new GameObject("Label", typeof(RectTransform), typeof(Text)); obj.transform.SetParent(parent, false);
@@ -81,6 +138,7 @@ namespace SheruBhai.UI
             text.font = font; text.text = value; text.fontSize = fontSize; text.color = color; text.alignment = alignment; text.raycastTarget = false;
             return text;
         }
+
         private static Texture2D Shape(bool circular)
         {
             var texture = new Texture2D(64, 64, TextureFormat.RGBA32, false) { name = "Original HUD shape", filterMode = FilterMode.Bilinear };
@@ -94,6 +152,7 @@ namespace SheruBhai.UI
             }
             texture.SetPixels32(pixels); texture.Apply(); return texture;
         }
+
         public void Tick()
         {
             if (game.Players.Current != player)
@@ -109,11 +168,32 @@ namespace SheruBhai.UI
                 lastBalance = game.Economy.Balance; lastMinute = minute;
                 wallet.text = "Rs " + lastBalance + "    " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
             }
+
+            var bike = game.Players.ActiveVehicle as MotorcycleController;
+            bool inVehicle = bike != null;
+            if (onFootGroup.activeSelf == inVehicle) onFootGroup.SetActive(!inVehicle);
+            if (vehicleGroup.activeSelf != inVehicle) vehicleGroup.SetActive(inVehicle);
+
+            if (inVehicle)
+            {
+                string region = world != null ? WorldDefinition.RegionAt(bike.transform.position) : "Practice yard";
+                prompt.text = region;
+                vehicleTitleText.text = bike.Definition != null ? bike.Definition.vehicleName.ToUpperInvariant() : "MOTORCYCLE";
+                int kmh = Mathf.RoundToInt(bike.SpeedKmh);
+                speedText.text = kmh + " km/h";
+                float maxKmh = bike.Definition != null ? bike.Definition.maxForwardSpeed * 3.6f : 70f;
+                speedBarFill.sizeDelta = new Vector2(SpeedBarMaxWidth * Mathf.Clamp01(bike.SpeedKmh / Mathf.Max(1f, maxKmh)), 8f);
+                vehicleStatusText.text = bike.StatusText;
+                engineImage.color = bike.Engine == EngineState.Running ? gasTint : panel;
+                return;
+            }
+
             string hint = interactor != null ? interactor.Prompt : "";
             prompt.text = string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint;
             interactImage.color = string.IsNullOrEmpty(hint) ? panel : new Color(0.48f, 0.32f, 0.10f, 0.88f);
             movement.text = motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN";
         }
+
         public void Dispose()
         {
             UnityEngine.Object.Destroy(circle); UnityEngine.Object.Destroy(rounded);

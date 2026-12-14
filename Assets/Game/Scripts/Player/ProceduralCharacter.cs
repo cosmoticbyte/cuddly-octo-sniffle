@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace SheruBhai.Player
 {
-    public enum CharacterMotion { Idle, Walk, Run, Sprint, TurnLeft, TurnRight, Jump, Fall, Land }
+    public enum CharacterMotion
+    {
+        Idle, Walk, Run, Sprint, TurnLeft, TurnRight, Jump, Fall, Land,
+        MountBike, RideBike, SteerBike, DismountBike
+    }
 
     // Original replaceable articulated placeholder. Real transform animation, NOT downloaded mocap.
     [DefaultExecutionOrder(150)]
@@ -15,6 +19,10 @@ namespace SheruBhai.Player
         private readonly List<Material> materials = new List<Material>();
         private Renderer[] renderers;
         private float phase;
+        private bool vehiclePoseActive;
+        private CharacterMotion vehicleMotion;
+        private float vehicleTransitionT, vehicleSteer, vehicleLean, vehicleSpeed;
+
         public CharacterMotion Motion { get; private set; }
         public void Build(PlayerMotor source)
         {
@@ -43,6 +51,21 @@ namespace SheruBhai.Player
             Leg("Left", -1, trousers, dark, out leftLeg, out leftKnee, out leftFoot);
             Leg("Right", 1, trousers, dark, out rightLeg, out rightKnee, out rightFoot);
             renderers = GetComponentsInChildren<Renderer>();
+        }
+        public void SetVehiclePose(bool active, CharacterMotion motion, float transitionT, float steerNormalized, float leanNormalized, float speedMs)
+        {
+            vehiclePoseActive = active;
+            vehicleMotion = motion;
+            vehicleTransitionT = Mathf.Clamp01(transitionT);
+            vehicleSteer = Mathf.Clamp(steerNormalized, -1f, 1f);
+            vehicleLean = Mathf.Clamp(leanNormalized, -1f, 1f);
+            vehicleSpeed = Mathf.Max(0f, speedMs);
+            if (active) Motion = motion;
+        }
+        public void ClearVehiclePose()
+        {
+            vehiclePoseActive = false;
+            vehicleSteer = vehicleLean = vehicleSpeed = vehicleTransitionT = 0f;
         }
         private Material Material(Material template, Color color)
         {
@@ -86,13 +109,19 @@ namespace SheruBhai.Player
         }
         private void LateUpdate()
         {
-            if (motor == null || Time.deltaTime <= 0f) return;
+            if (hips == null || Time.deltaTime <= 0f) return;
+            float weight = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            if (vehiclePoseActive)
+            {
+                AnimateVehiclePose(weight);
+                return;
+            }
+            if (motor == null) return;
             Motion = ResolveMotion(motor.Grounded, motor.Speed, motor.VerticalSpeed, motor.LandingTime, motor.TurnRate, motor.IsSprinting);
             bool moving = Motion == CharacterMotion.Walk || Motion == CharacterMotion.Run || Motion == CharacterMotion.Sprint;
             bool turning = Motion == CharacterMotion.TurnLeft || Motion == CharacterMotion.TurnRight;
             float stride = moving ? Mathf.Lerp(0.12f, 0.28f, Mathf.InverseLerp(0f, 6.3f, motor.Speed)) : turning ? 0.065f : 0f;
             phase += Time.deltaTime * (moving ? 4f + motor.Speed * 1.5f : turning ? 8f : 1.5f);
-            float weight = 1f - Mathf.Exp(-18f * Time.deltaTime);
             float crouch = Motion == CharacterMotion.Land ? -0.08f : Motion == CharacterMotion.Jump ? 0.03f : 0f;
             hips.localPosition = Vector3.Lerp(hips.localPosition, new Vector3(0, 0.86f + crouch, 0), weight);
             float lift = moving ? 0.11f : turning ? 0.045f : 0f;
@@ -107,6 +136,50 @@ namespace SheruBhai.Player
             Rotate(torso, new Vector3(moving ? motor.Speed * 1.2f : Mathf.Sin(phase) * 0.7f,
                 Mathf.Clamp(motor.TurnRate * 0.025f, -12, 12), -Mathf.Clamp(motor.TurnRate * 0.012f, -5, 5)), weight);
             Rotate(head, new Vector3(0, -Mathf.Clamp(motor.TurnRate * 0.035f, -20, 20), 0), weight);
+        }
+        private void AnimateVehiclePose(float weight)
+        {
+            Motion = vehicleMotion;
+            if (vehicleMotion == CharacterMotion.MountBike || vehicleMotion == CharacterMotion.DismountBike)
+            {
+                float progress = vehicleMotion == CharacterMotion.MountBike ? vehicleTransitionT : 1f - vehicleTransitionT;
+                float swingArc = Mathf.Sin(progress * Mathf.PI);
+                hips.localPosition = Vector3.Lerp(hips.localPosition, new Vector3(0, Mathf.Lerp(0.86f, 0.02f, progress) + swingArc * 0.12f, 0), weight);
+                Rotate(torso, new Vector3(Mathf.Lerp(4f, 18f, progress), -swingArc * 14f, 0), weight);
+                Rotate(head, new Vector3(-6f * progress, swingArc * 12f, 0), weight);
+                Rotate(leftArm, new Vector3(Mathf.Lerp(-12f, -56f, progress), 0, 10f), weight);
+                Rotate(rightArm, new Vector3(Mathf.Lerp(-12f, -56f, progress), 0, -10f), weight);
+                Rotate(leftElbow, new Vector3(Mathf.Lerp(-10f, -28f, progress), 0, 0), weight);
+                Rotate(rightElbow, new Vector3(Mathf.Lerp(-10f, -28f, progress), 0, 0), weight);
+                // Left leg plants & bends onto peg while right leg swings cleanly over the seat.
+                Rotate(leftLeg, new Vector3(Mathf.Lerp(0f, -64f, progress), 0, -14f * progress), weight);
+                Rotate(leftKnee, new Vector3(Mathf.Lerp(0f, 76f, progress), 0, 0), weight);
+                Rotate(leftFoot, new Vector3(Mathf.Lerp(0f, -10f, progress), 0, 0), weight);
+                Rotate(rightLeg, new Vector3(Mathf.Lerp(0f, -64f, progress) - swingArc * 28f, 0, 14f * progress + swingArc * 48f), weight);
+                Rotate(rightKnee, new Vector3(Mathf.Lerp(0f, 76f, progress) + swingArc * 22f, 0, 0), weight);
+                Rotate(rightFoot, new Vector3(Mathf.Lerp(0f, -10f, progress), 0, 0), weight);
+                return;
+            }
+
+            // Seated riding & active steering animation
+            float speedTuck = Mathf.Clamp01(vehicleSpeed / 18f) * 8f;
+            float steerPush = vehicleSteer * 14f;
+            hips.localPosition = Vector3.Lerp(hips.localPosition, new Vector3(0, 0.02f, 0), weight);
+            Rotate(torso, new Vector3(17f + speedTuck, vehicleSteer * 7f, -vehicleLean * 4f), weight);
+            Rotate(head, new Vector3(-10f - speedTuck * 0.5f, vehicleSteer * 22f, vehicleLean * 5f), weight);
+            // Asymmetric shoulder/elbow reach tracks left/right handlebar turn
+            Rotate(leftArm, new Vector3(-58f - steerPush, 6f + vehicleSteer * 8f, 12f), weight);
+            Rotate(rightArm, new Vector3(-58f + steerPush, -6f + vehicleSteer * 8f, -12f), weight);
+            Rotate(leftElbow, new Vector3(-28f + steerPush * 0.75f, 0, 0), weight);
+            Rotate(rightElbow, new Vector3(-28f - steerPush * 0.75f, 0, 0), weight);
+            // Knees bent straddling tank, feet resting on pegs (lower left foot slightly when stopped)
+            float idleFoot = vehicleSpeed < 0.2f ? 20f : 0f;
+            Rotate(leftLeg, new Vector3(-62f + idleFoot, 0, -15f - idleFoot * 0.35f), weight);
+            Rotate(leftKnee, new Vector3(74f - idleFoot * 1.1f, 0, 0), weight);
+            Rotate(leftFoot, new Vector3(-10f, 0, 0), weight);
+            Rotate(rightLeg, new Vector3(-64f, 0, 15f), weight);
+            Rotate(rightKnee, new Vector3(76f, 0, 0), weight);
+            Rotate(rightFoot, new Vector3(-10f, 0, 0), weight);
         }
         private void AnimateLeg(Transform thigh, Transform knee, Transform foot, float cycle, float stride, float lift, float crouch, float weight)
         {

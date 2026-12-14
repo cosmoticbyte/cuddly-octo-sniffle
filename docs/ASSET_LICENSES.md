@@ -29,3 +29,10 @@ All new environment content is original project work, not a downloaded map/asset
 - Terrain heights, splat weights and landmark coordinates: original deterministic definitions. Native TerrainData/occlusion assets will be produced by Unity tooling and must be reviewed/committed after execution; no borrowed terrain dataset.
 
 Place names and brands describe this fictional layout; they do not identify a real surveyed location or reproduce a third-party game's map. These original placeholder assets still require visual/audio polish and device profiling. No external asset attribution or redistribution permission is being invented.
+
+## Phase 4 additions (2026-12-14)
+
+All new vehicle content is original project work, not downloaded third-party models or audio:
+
+- `Raahi125.prefab`, `Raahi125.asset`, `MotorcycleVisuals`: original fictional Indian 125cc commuter motorcycle placeholder built from Unity primitive geometry and shared URP materials. No copyrighted vehicle brand, badge or external mesh is used.
+- `RaahiEngineLoop.wav`, `RaahiEngineStart.wav`, `RaahiImpact.wav`: original 16 kHz mono synthesized PCM audio clips generated deterministically by `tools/generate_vehicle_assets.py` using Python standard library math/DSP. No recorded/licensed sound libraries are redistributed.

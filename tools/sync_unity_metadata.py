@@ -32,6 +32,13 @@ def main():
             text += 'NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 1953259897\n'
         elif path.suffix in ('.asset', '.mat'):
             text += 'NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: ' + ('2100000' if path.suffix == '.mat' else '11400000') + '\n'
+        elif path.suffix == '.wav':
+            text += (
+                'AudioImporter:\n  serializedVersion: 7\n  defaultSettings:\n    serializedVersion: 2\n'
+                '    loadType: 0\n    sampleRateSetting: 1\n    sampleRateOverride: 16000\n'
+                '    compressionFormat: 1\n    quality: 0.45\n    conversionMode: 0\n'
+                '  forceToMono: 1\n  normalize: 1\n  preloadAudioData: 1\n  loadInBackground: 1\n  ambisonic: 0\n'
+            )
         else:
             text += 'DefaultImporter:\n  externalObjects: {}\n'
         text += '  userData:\n  assetBundleName:\n  assetBundleVariant:\n'

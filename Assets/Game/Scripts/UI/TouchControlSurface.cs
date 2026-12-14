@@ -5,7 +5,11 @@ using UnityEngine.UI;
 
 namespace SheruBhai.UI
 {
-    public enum TouchControlKind { Joystick, Look, Jump, Sprint, Interact }
+    public enum TouchControlKind
+    {
+        Joystick, Look, Jump, Sprint, Interact,
+        VehicleGas, VehicleBrake, VehicleSteerLeft, VehicleSteerRight, VehicleExit, VehicleEngine
+    }
 
     public sealed class TouchControlSurface : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
         IDragHandler, IInitializePotentialDragHandler
@@ -29,13 +33,19 @@ namespace SheruBhai.UI
         {
             if (input == null || !input.GameplayEnabled || OwnerId != Unowned) return;
             OwnerId = eventData.pointerId; previous = eventData.position;
-            if (kind != TouchControlKind.Look && image != null) image.color = Color.Lerp(restingColor, Color.white, 0.2f);
+            if (kind != TouchControlKind.Look && image != null) image.color = Color.Lerp(restingColor, Color.white, 0.22f);
             switch (kind)
             {
                 case TouchControlKind.Joystick: UpdateJoystick(eventData); break;
                 case TouchControlKind.Jump: input.QueueMobileJump(); break;
                 case TouchControlKind.Sprint: input.SetMobileSprint(true); break;
                 case TouchControlKind.Interact: input.QueueMobileInteraction(); break;
+                case TouchControlKind.VehicleGas: input.SetMobileThrottle(true); break;
+                case TouchControlKind.VehicleBrake: input.SetMobileBrake(true); break;
+                case TouchControlKind.VehicleSteerLeft: input.SetMobileSteerLeft(true); break;
+                case TouchControlKind.VehicleSteerRight: input.SetMobileSteerRight(true); break;
+                case TouchControlKind.VehicleExit: input.QueueMobileVehicleExit(); break;
+                case TouchControlKind.VehicleEngine: input.QueueMobileVehicleEngine(); break;
             }
         }
         public void OnDrag(PointerEventData eventData)
@@ -63,9 +73,16 @@ namespace SheruBhai.UI
             OwnerId = Unowned;
             if (input != null)
             {
-                if (kind == TouchControlKind.Joystick) input.SetMobileMove(Vector2.zero);
-                if (kind == TouchControlKind.Sprint) input.SetMobileSprint(false);
-                if (kind == TouchControlKind.Look) input.ClearMobileLook();
+                switch (kind)
+                {
+                    case TouchControlKind.Joystick: input.SetMobileMove(Vector2.zero); break;
+                    case TouchControlKind.Sprint: input.SetMobileSprint(false); break;
+                    case TouchControlKind.Look: input.ClearMobileLook(); break;
+                    case TouchControlKind.VehicleGas: input.SetMobileThrottle(false); break;
+                    case TouchControlKind.VehicleBrake: input.SetMobileBrake(false); break;
+                    case TouchControlKind.VehicleSteerLeft: input.SetMobileSteerLeft(false); break;
+                    case TouchControlKind.VehicleSteerRight: input.SetMobileSteerRight(false); break;
+                }
             }
             if (knob != null) knob.anchoredPosition = Vector2.zero;
             if (image != null) image.color = restingColor;

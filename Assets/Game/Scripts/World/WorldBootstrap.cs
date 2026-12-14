@@ -38,6 +38,7 @@ namespace SheruBhai.World
             content = new GameObject("WorldContent").transform; content.SetParent(transform, false);
             BuildTerrain();
             Roads();
+            Motorcycle(instantiatePrefab);
             foreach (var site in definition.sites) Site(site, instantiatePrefab);
             FarmsAndWater();
             Vegetation(instantiatePrefab);
@@ -107,6 +108,13 @@ namespace SheruBhai.World
             foreach (int side in new[] { -1, 1 })
                 Part(content, "Town pavement", new Vector3(side * 6, 0.055f, 85), new Vector3(3, 0.11f, 80), definition.soil);
         }
+        private void Motorcycle(Func<GameObject, Transform, GameObject> factory)
+        {
+            var bike = factory != null ? factory(definition.motorcyclePrefab, content) : Instantiate(definition.motorcyclePrefab, content);
+            bike.name = "Raahi 125 motorcycle";
+            bike.transform.localPosition = definition.vehicleSpawn;
+            bike.transform.localRotation = Quaternion.identity;
+        }
         private void Site(WorldSite site, Func<GameObject, Transform, GameObject> factory)
         {
             var root = Root(site.id + " — " + site.label, site.position, site.yaw);
@@ -135,7 +143,7 @@ namespace SheruBhai.World
                 Part(root, "Garage roof", new Vector3(0, 3.7f, 0), new Vector3(12.5f, 0.2f, 10.5f), definition.roof);
                 var point = Part(root, "Workbench interaction", new Vector3(0, 0.6f, 3.8f), new Vector3(2, 1.2f, 0.7f), definition.metal).AddComponent<InfoInteractable>();
                 point.displayName = "Raahi workshop"; point.localPromptPoint = Vector3.up * 0.4f; point.kind = InformationKind.Noticeboard;
-                point.lines = new[] { "Workshop entrance is open. Vehicle servicing/driving will arrive with the vehicle phase." };
+                point.lines = new[] { "Raahi 125 workshop bay. Your motorcycle is parked by the Peepalgaon village road; workshop repairs come in a later phase." };
                 WorldGeometry.Label(root, site.label, new Vector3(0, 3.2f, -5.1f), 0.11f);
                 for (int i = 0; i < 3; i++) Part(root, "Tyre stack", new Vector3(4, 0.2f + i * 0.3f, 3), new Vector3(0.8f, 0.14f, 0.8f), definition.metal, true, PrimitiveType.Cylinder);
             }

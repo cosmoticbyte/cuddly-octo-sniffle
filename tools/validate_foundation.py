@@ -97,6 +97,18 @@ check(all(abs(s['position']['x']) < 100 and abs(s['position']['z']) < 130 for s 
 check('Terrain.CreateTerrainGameObject' in (ROOT/'Assets/Game/Scripts/World/WorldBootstrap.cs').read_text(), 'Native Terrain integration missing')
 check('StaticOcclusionCulling.Compute()' in (ROOT/'Assets/Game/Editor/WorldSceneTools.cs').read_text(), 'Native occlusion bake tooling missing')
 check((ROOT/'Assets/Game/Art/Shaders/SaanjhSky.shader').exists(), 'World sky shader missing')
+bike_prefab = ROOT/'Assets/Game/Prefabs/Vehicles/Raahi125.prefab'
+check(bike_prefab.exists(), 'Missing integrated motorcycle prefab')
+if bike_prefab.exists():
+    btext = bike_prefab.read_text()
+    check('Rigidbody:' in btext and 'BoxCollider:' in btext and 'm_CollisionDetection: 2' in btext, 'Motorcycle Rigidbody/BoxCollider physics config mismatch')
+    for path in ['Vehicle/MotorcycleController.cs', 'Vehicle/MotorcycleInteractable.cs',
+                 'Vehicle/MotorcycleVisuals.cs', 'Vehicle/MotorcycleAudio.cs']:
+        meta = yaml.safe_load((ROOT/'Assets/Game/Scripts'/Path(path + '.meta')).read_text())
+        check(btext.count(meta['guid']) == 1, 'Motorcycle prefab component missing/duplicated: ' + path)
+bike_asset = ROOT/'Assets/Game/Resources/Vehicles/Raahi125.asset'
+check(bike_asset.exists(), 'Missing motorcycle definition asset')
+check('motorcyclePrefab' in world and 'vehicleSpawn' in world, 'SaanjhValley missing drivable motorcycle reference/spawn')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']
 for name in required:
