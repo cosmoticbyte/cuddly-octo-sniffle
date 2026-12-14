@@ -116,6 +116,10 @@ check((ROOT/'Assets/Game/Resources/Missions/CommunityCheck.asset').exists(), 'Mi
 check((ROOT/'Assets/Game/Resources/Missions/VillageDelivery.asset').exists(), 'Missing VillageDelivery mission asset')
 check((ROOT/'Assets/Game/Resources/Missions/MechanicJob.asset').exists(), 'Missing MechanicJob mission asset')
 check((ROOT/'Assets/Game/Resources/Missions/TownErrand.asset').exists(), 'Missing TownErrand mission asset')
+check((ROOT/'Assets/Game/Scripts/UI/InventoryPanel.cs').exists(), 'Missing Phase 7 InventoryPanel')
+check((ROOT/'Assets/Game/Scripts/UI/SettingsPanel.cs').exists(), 'Missing Phase 7 SettingsPanel')
+check((ROOT/'Assets/Game/Scripts/UI/AboutPanel.cs').exists(), 'Missing Phase 7 AboutPanel')
+check((ROOT/'Assets/Game/Scripts/UI/MiniMapWidget.cs').exists(), 'Missing Phase 7 MiniMapWidget')
 check('NavMeshBuilder.BuildNavMeshData' in (ROOT/'Assets/Game/Scripts/World/WorldNavMesh.cs').read_text(), 'Runtime NavMeshBuilder integration missing')
 required = ['GameManager','SceneManagerController','PlayerManager','InputManager','AudioManager','UIManager',
             'SaveManager','MissionManager','EconomyManager','WorldManager']

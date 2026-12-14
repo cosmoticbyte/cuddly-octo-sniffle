@@ -20,12 +20,18 @@ namespace SheruBhai.Core
         private bool CanControl => GameplayEnabled && !UiOverlayOpen;
 
         // On-foot inputs are strictly suppressed while InVehicle or UiOverlayOpen is true.
-        public Vector2 Move => CanControl && !InVehicle ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove, 1f) : Vector2.zero;
+        public Vector2 Move => CanControl && !InVehicle ? Vector2.ClampMagnitude(move.ReadValue<Vector2>() + mobileMove * controlSensitivity, 1f) : Vector2.zero;
         private float lookSensitivity = 1f;
+        private float controlSensitivity = 1f;
         public float LookSensitivity
         {
             get => lookSensitivity;
             set => lookSensitivity = float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Clamp(value, 0.3f, 3f);
+        }
+        public float ControlSensitivity
+        {
+            get => controlSensitivity;
+            set => controlSensitivity = float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Clamp(value, 0.5f, 2f);
         }
         public Vector2 Look => CanControl
             ? (Mouse.current != null && Mouse.current.rightButton.isPressed ? look.ReadValue<Vector2>() * 0.12f : Vector2.zero) + mobileLook
@@ -48,7 +54,7 @@ namespace SheruBhai.Core
             get
             {
                 if (!CanControl || !InVehicle) return 0f;
-                float mobile = (mobileSteerRight ? 1f : 0f) - (mobileSteerLeft ? 1f : 0f);
+                float mobile = ((mobileSteerRight ? 1f : 0f) - (mobileSteerLeft ? 1f : 0f)) * Mathf.Clamp(controlSensitivity, 0.5f, 1.5f);
                 return Mathf.Clamp(vehicleSteer.ReadValue<float>() + mobile, -1f, 1f);
             }
         }

@@ -2,7 +2,7 @@
 
 An original Android third-person Indian open-world life simulator, built with **Unity 6 LTS, C# and URP**. The intended world includes a village and small town; characters, missions and branding must be original.
 
-**Current milestone: Phase 6 missions, economy (`₹`) and progression implemented in source/assets; Unity/Android acceptance remains pending.** Adds three full multi-step playable missions (**Village Delivery**, **Mechanic Job**, **Town Errand**), 3D mission markers, timed failure & retry, single-payout Indian Rupee (`₹`) wallet/ledger, progression ranks & gameplay unlocks, Mission List UI, Current Objective HUD and Mission Completed Screen. See [Phase 6 missions, economy & progression](docs/PHASE_6_MISSIONS_ECONOMY_AND_PROGRESSION.md).
+**Current milestone: Phase 7 complete mobile UI, inventory, settings and full save/load system implemented in source/assets; Unity/Android save/load and scaling acceptance remains pending (NOT marked complete).** Adds Indian open-world Main Menu (Play/Continue/Settings/About/Exit + New Game confirmation), functional 2D Mini-Map, 12-slot Inventory UI with procedural item icons (Add/Use/Remove), Pause Menu, full 5-option Settings, and checksummed Android Save/Load persisting player position, rotation, money, inventory, missions, time and world progression. See [Phase 7 UI, inventory & save system](docs/PHASE_7_UI_INVENTORY_AND_SAVE_SYSTEM.md).
 
 ## Requirements and dependencies
 
@@ -41,6 +41,13 @@ If Console reports compile/import errors, stop and retain the complete logs. Uni
 | Sensitivity | Pause menu +/− | Same; saved as a user preference |
 
 New Game now starts in Peepalgaon at `(0, 0.22, -112)`, facing north. Visit Babli Chai west of the road, accept its errand, then follow the road to Saanjh Bazaar's bus stop. Houses have hinged entrances and walkable ground floors; Kirana counters sell items; the well supplies water. Garage/fuel landmarks expose inspection information, not vehicle servicing or driving. To use the earlier controller course, open TestArea directly in Unity and press Play. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
+
+## Phase 7 UI, inventory, settings & save/load
+
+- **Main Menu & Pause Menu:** Styled Indian open-world **Main Menu** (**Play**, **Continue**, **Settings**, **About**, **Exit** with New Game overwrite confirmation) and **Pause Menu** (**Resume**, **Settings**, **Save Game**, **Load Save**, **Main Menu**).
+- **HUD & Mini-Map:** Safe-area mobile HUD displaying **₹** money, day/night clock, needs, **functional 2D Saanjh Valley Mini-Map** (player heading, parked bike, live mission marker), active mission objective, **BAG** (Inventory), **MISSIONS**, and **Pause**.
+- **Inventory & Settings:** 12-slot **Inventory Screen** with procedural icons, names, quantities, descriptions, **USE ITEM** (consumables) and **REMOVE 1** (mission items protected). **Settings** cover Graphics Quality, Audio Volume, Music Volume, Camera Sensitivity and Control Sensitivity.
+- **Save & Load:** Atomic SHA-256 checksummed JSON + `.bak` recovery in `Application.persistentDataPath` storing player position, rotation, money, inventory, completed/active missions, in-game time, needs and bike position with zero sensitive personal data.
 
 ## Phase 6 missions, economy (`₹`) & progression
 
@@ -159,6 +166,7 @@ python3 -m venv .venv
 .venv/bin/python tools/validate_vehicle_assets.py
 .venv/bin/python tools/validate_npc_life_assets.py
 .venv/bin/python tools/validate_missions_economy_assets.py
+.venv/bin/python tools/validate_ui_inventory_save.py
 git diff --check
 ```
 
@@ -179,6 +187,6 @@ Save location: `Application.persistentDataPath/foundation-save.json`, plus `.bak
 
 ## Delivery status and asset policy
 
-The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–6 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark any phase acceptance-complete or advance to Phase 7 without required Unity/Android validation and your instruction.
+The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–7 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark Phase 7 (or any earlier phase) acceptance-complete without required Unity/Android save/load and device validation.
 
 All included geometry, textures, procedural animation, sky shader and synthesized ambience are original project definitions; no downloaded character/map/texture/audio packs are present. Phase 3 adds six original 256 px textures and two original 8-second synthesized ambience loops, with reproducible generation source. The male placeholder is not a production-realistic skinned character or mocap animation set. Before adding external content, record source, author, license and attribution in `docs/ASSET_LICENSES.md`. Unity package licenses remain governed by the packages themselves; this repository does not relicense them.

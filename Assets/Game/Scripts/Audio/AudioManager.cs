@@ -9,6 +9,7 @@ namespace SheruBhai.Audio
         private readonly AudioSource music;
         private readonly AudioSource[] effects = new AudioSource[8];
         public float MasterVolume { get; private set; }
+        public float MusicVolume { get; private set; } = 0.7f;
         public AudioManager(Transform parent, float volume)
         {
             root = new GameObject("Audio");
@@ -22,11 +23,17 @@ namespace SheruBhai.Audio
                 effects[i].playOnAwake = false;
             }
             SetVolume(volume);
+            SetMusicVolume(MusicVolume);
         }
         public void SetVolume(float volume)
         {
             MasterVolume = Mathf.Clamp01(volume);
             AudioListener.volume = MasterVolume;
+        }
+        public void SetMusicVolume(float volume)
+        {
+            MusicVolume = Mathf.Clamp01(volume);
+            if (music != null) music.volume = MusicVolume;
         }
         public void PlayMusic(AudioClip clip)
         {

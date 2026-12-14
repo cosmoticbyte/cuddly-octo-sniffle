@@ -22,7 +22,8 @@ namespace SheruBhai.UI
         private readonly GameObject onFootGroup, vehicleGroup, objectiveCard;
         private readonly Text wallet, needsText, prompt, movement;
         private readonly Text objectiveTitleText, objectiveBodyText;
-        private readonly Button missionsButton;
+        private readonly Button missionsButton, inventoryButton;
+        private readonly MiniMapWidget miniMap;
         private readonly Text speedText, vehicleStatusText, vehicleTitleText;
         private readonly RectTransform speedBarFill;
         private readonly Image interactImage, engineImage;
@@ -38,6 +39,8 @@ namespace SheruBhai.UI
         private const float SpeedBarMaxWidth = 244f;
 
         public Button MissionsButton => missionsButton;
+        public Button InventoryButton => inventoryButton;
+        public MiniMapWidget MiniMap => miniMap;
         public string WalletDisplayText => wallet.text;
         public string ObjectiveDisplayText => objectiveBodyText.text;
 
@@ -108,6 +111,11 @@ namespace SheruBhai.UI
             var promptPanel = Image("Interaction prompt", root, new Vector2(0, 156), new Vector2(460, 44), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
             promptPanel.raycastTarget = false;
             prompt = Text(promptPanel.transform, "", Vector2.zero, new Vector2(444, 40), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+            var bagImg = Image("Inventory Button", root, new Vector2(-282, -50), new Vector2(102, 54), Vector2.one, Vector2.one, panel, rounded);
+            inventoryButton = bagImg.gameObject.AddComponent<Button>(); inventoryButton.targetGraphic = bagImg;
+            inventoryButton.onClick.AddListener(() => game.UI?.OpenInventory());
+            Text(bagImg.transform, "BAG", Vector2.zero, new Vector2(98, 48), 16, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+
             var jobsImg = Image("Missions Button", root, new Vector2(-156, -50), new Vector2(124, 54), Vector2.one, Vector2.one, panel, rounded);
             missionsButton = jobsImg.gameObject.AddComponent<Button>(); missionsButton.targetGraphic = jobsImg;
             missionsButton.onClick.AddListener(() => game.UI?.OpenMissions());
@@ -117,6 +125,8 @@ namespace SheruBhai.UI
             var button = pause.gameObject.AddComponent<Button>(); button.targetGraphic = pause;
             button.onClick.AddListener(game.TogglePause);
             Text(pause.transform, "II", Vector2.zero, new Vector2(60, 48), 25, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+
+            miniMap = new MiniMapWidget(root, font);
         }
 
         private GameObject Group(string name)
@@ -206,6 +216,7 @@ namespace SheruBhai.UI
                 }
             }
             UpdateObjectiveTracker();
+            miniMap?.Tick(game, player, world);
 
             bool overlayOpen = game.UI != null && game.UI.IsOverlayOpen;
             var bike = game.Players.ActiveVehicle as MotorcycleController;
@@ -298,6 +309,7 @@ namespace SheruBhai.UI
 
         public void Dispose()
         {
+            miniMap?.Dispose();
             UnityEngine.Object.Destroy(circle); UnityEngine.Object.Destroy(rounded);
             UnityEngine.Object.Destroy(circleTexture); UnityEngine.Object.Destroy(roundedTexture);
         }

@@ -50,3 +50,10 @@ All new mission, economy and progression assets are original project work:
 
 - `VillageDelivery.asset`, `MechanicJob.asset`, `TownErrand.asset`: original mission ScriptableObject configurations, objectives, rewards and unlocks.
 - `MissionMarkerHost` 3D beacon and mission objective props: Unity primitives sharing existing project materials (`emissive`, `wood`, `metal`, `brick`).
+
+## Phase 7 additions (2026-12-14)
+
+All new UI, inventory icon and mini-map visuals are generated procedurally in original project code:
+
+- `ItemCatalog.CreateIconTexture`: 32x32 procedural Unity `Texture2D` item icons (beverages, food, water, tools, mission parcels).
+- `MiniMapWidget.BuildValleyMapTexture`: 128x128 procedural top-down Saanjh Valley map texture.
