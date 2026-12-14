@@ -10,9 +10,11 @@ namespace SheruBhai.World
         {
             var obj = GameObject.CreatePrimitive(shape); obj.name = name; obj.transform.SetParent(parent, false);
             obj.transform.localPosition = position; obj.transform.localScale = size;
-            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var renderer = obj.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
             if (!solid)
             {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
                 var collider = obj.GetComponent<Collider>(); collider.enabled = false;
                 if (Application.isPlaying) Object.Destroy(collider); else Object.DestroyImmediate(collider);
             }

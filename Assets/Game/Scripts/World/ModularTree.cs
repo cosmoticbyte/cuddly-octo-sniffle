@@ -13,6 +13,7 @@ namespace SheruBhai.World
                 near[i] = WorldGeometry.Part(transform, "Neem canopy", new Vector3((i - 1) * 0.85f, 3.6f + i % 2 * 0.5f, 0),
                     new Vector3(2.9f, 2.5f, 2.9f), palette.foliage, false, PrimitiveType.Sphere).GetComponent<Renderer>();
             var far = WorldGeometry.Part(transform, "Far canopy", new Vector3(0, 3.9f, 0), new Vector3(4.1f, 2.8f, 3), palette.foliage, false, PrimitiveType.Cube).GetComponent<Renderer>();
+            far.receiveShadows = false;
             WorldGeometry.Lod(gameObject, near, new[] { far }, 6f);
         }
     }

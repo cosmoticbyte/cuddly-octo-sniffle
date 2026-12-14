@@ -17,7 +17,7 @@ namespace SheruBhai.NPC
         private Transform conversationTarget;
         private NpcScheduleSlot activeSlot;
         private Vector3 currentDestination;
-        private float stateTimer, lookPhase, repathTimer;
+        private float stateTimer, lookPhase, repathTimer, aiLodAccumulator;
         private int behaviorCycle;
         private bool initialized;
 
@@ -110,10 +110,31 @@ namespace SheruBhai.NPC
                 if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
                 return;
             }
-            TickAi(Time.deltaTime, game != null ? game.World.Hour : 8f);
+
+            // Distance-aware AI & animation LOD to reduce mobile CPU overhead for distant settlements.
+            float step = Time.deltaTime;
+            if (Behavior != NpcBehaviorState.Talking && game != null && game.Players.Current != null)
+            {
+                Transform focus = game.Players.ActiveVehicle != null ? game.Players.ActiveVehicle.transform : game.Players.Current;
+                float sqrDist = (focus.position - transform.position).sqrMagnitude;
+                float interval = sqrDist > 85f * 85f ? 0.25f : sqrDist > 35f * 35f ? 0.10f : 0f;
+                if (interval > 0f)
+                {
+                    aiLodAccumulator += step;
+                    if (aiLodAccumulator < interval) return;
+                    step = aiLodAccumulator;
+                    aiLodAccumulator = 0f;
+                    TickAi(step, game.World.Hour, animateVisual: sqrDist <= 85f * 85f);
+                    return;
+                }
+            }
+            aiLodAccumulator = 0f;
+            TickAi(step, game != null ? game.World.Hour : 8f, animateVisual: true);
         }
 
-        public void TickAi(float dt, float hour)
+        public void TickAi(float dt, float hour) => TickAi(dt, hour, true);
+
+        public void TickAi(float dt, float hour, bool animateVisual)
         {
             if (!initialized || dt <= 0f) return;
 
@@ -213,8 +234,11 @@ namespace SheruBhai.NPC
                 }
             }
 
-            float moveSpeed = agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
-            visual?.Animate(Behavior, moveSpeed, CurrentLookYaw, dt);
+            if (animateVisual)
+            {
+                float moveSpeed = agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+                visual?.Animate(Behavior, moveSpeed, CurrentLookYaw, dt);
+            }
         }
 
         public bool MoveTo(Vector3 target)

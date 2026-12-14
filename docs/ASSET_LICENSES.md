@@ -57,3 +57,10 @@ All new UI, inventory icon and mini-map visuals are generated procedurally in or
 
 - `ItemCatalog.CreateIconTexture`: 32x32 procedural Unity `Texture2D` item icons (beverages, food, water, tools, mission parcels).
 - `MiniMapWidget.BuildValleyMapTexture`: 128x128 procedural top-down Saanjh Valley map texture.
+
+## Phase 8 additions (2026-12-14)
+
+All Android branding artwork is original project work generated deterministically by `tools/generate_android_branding.py`:
+
+- `Assets/Game/Art/Icons/SheruBhaiIcon.png` (512x512 RGBA): original Indian dusk sunset, Peepal silhouette and Saanjh road icon.
+- `Assets/Game/Art/Icons/SheruBhaiSplash.png` (1024x512 RGBA): original splash screen horizon emblem.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SheruBhai.Core;
 using SheruBhai.Economy;
 using SheruBhai.Inventory;
 using SheruBhai.Player;
@@ -10,13 +11,24 @@ namespace SheruBhai.UI
 {
     public sealed class ShopPanel
     {
+        private sealed class ShopRowView
+        {
+            public GameObject Root;
+            public RectTransform Rect;
+            public Text NameText, DescText, PriceText;
+            public Button BuyButton;
+            public Image BuyImage;
+            public int BoundIndex;
+        }
+
         private readonly GameObject root;
         private readonly Transform rowsContainer;
         private readonly Font font;
         private readonly Text titleText, balanceText, confirmationText;
         private readonly Button closeButton;
         private readonly Action<bool> onVisibilityChanged;
-        private readonly List<GameObject> spawnedRows = new List<GameObject>();
+        private readonly ObjectPool<ShopRowView> rowPool;
+        private readonly List<ShopRowView> activeRows = new List<ShopRowView>();
         private readonly List<Button> buyButtons = new List<Button>();
         private readonly List<ShopItem> currentItems = new List<ShopItem>();
 
@@ -50,7 +62,7 @@ namespace SheruBhai.UI
 
             titleText = Label(card.transform, "SHOP", new Vector2(28, -22), new Vector2(480, 36), 27,
                 new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(0, 1), TextAnchor.MiddleLeft);
-            balanceText = Label(card.transform, "Money: Rs 0", new Vector2(-28, -24), new Vector2(280, 32), 22,
+            balanceText = Label(card.transform, "Money: \u20B90", new Vector2(-28, -24), new Vector2(280, 32), 22,
                 Color.white, new Vector2(1, 1), TextAnchor.MiddleRight);
 
             var listArea = Box("Shop Items", card.transform, new Vector2(0, 10), new Vector2(812, 340),
@@ -68,7 +80,36 @@ namespace SheruBhai.UI
             closeButton.onClick.AddListener(Close);
             Label(closeObj.transform, "CLOSE", Vector2.zero, new Vector2(144, 44), 19, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
 
+            rowPool = new ObjectPool<ShopRowView>(
+                CreateRowView,
+                v => v.Root.SetActive(true),
+                v => v.Root.SetActive(false),
+                v => { if (v.Root != null) UnityEngine.Object.Destroy(v.Root); },
+                maxCapacity: 8);
+
             root.SetActive(false);
+        }
+
+        private ShopRowView CreateRowView()
+        {
+            var row = Box("ShopRow", rowsContainer, Vector2.zero, new Vector2(788, 56),
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(0.08f, 0.14f, 0.16f, 0.92f));
+            var view = new ShopRowView
+            {
+                Root = row,
+                Rect = row.GetComponent<RectTransform>(),
+                NameText = Label(row.transform, "", new Vector2(16, -6), new Vector2(260, 26), 20, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft),
+                DescText = Label(row.transform, "", new Vector2(16, -30), new Vector2(450, 22), 14, new Color(0.76f, 0.84f, 0.86f, 0.92f), new Vector2(0, 1), TextAnchor.MiddleLeft),
+                PriceText = Label(row.transform, "", new Vector2(-156, 0), new Vector2(110, 40), 20, new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(1, 0.5f), TextAnchor.MiddleRight)
+            };
+            var btnObj = Box("Buy", row.transform, new Vector2(-12, 0), new Vector2(124, 42),
+                new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Color(0.16f, 0.44f, 0.28f, 0.96f));
+            view.BuyImage = btnObj.GetComponent<Image>();
+            view.BuyButton = btnObj.AddComponent<Button>();
+            view.BuyButton.targetGraphic = view.BuyImage;
+            view.BuyButton.onClick.AddListener(() => BuyItemAt(view.BoundIndex));
+            Label(btnObj.transform, "BUY", Vector2.zero, new Vector2(118, 38), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
+            return view;
         }
 
         public void Open(ShopCatalog catalog, EconomyManager wallet, PlayerInventory playerInventory, PlayerNeeds playerNeeds, Action closedCallback = null, float discountFraction = 0f)
@@ -118,8 +159,8 @@ namespace SheruBhai.UI
 
         private void RebuildRows()
         {
-            foreach (var row in spawnedRows) if (row != null) UnityEngine.Object.Destroy(row);
-            spawnedRows.Clear();
+            foreach (var row in activeRows) rowPool.Release(row);
+            activeRows.Clear();
             buyButtons.Clear();
             currentItems.Clear();
 
@@ -128,26 +169,14 @@ namespace SheruBhai.UI
             {
                 var item = activeCatalog.items[i];
                 currentItems.Add(item);
-                float y = -12f - i * 64f;
-                var row = Box("ShopRow_" + item.id, rowsContainer, new Vector2(0, y), new Vector2(788, 56),
-                    new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(0.08f, 0.14f, 0.16f, 0.92f));
-                spawnedRows.Add(row);
-
-                Label(row.transform, item.displayName, new Vector2(16, -6), new Vector2(260, 26), 20, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
-                string desc = string.IsNullOrEmpty(item.description) ? "Local item" : item.description;
-                Label(row.transform, desc, new Vector2(16, -30), new Vector2(450, 22), 14, new Color(0.76f, 0.84f, 0.86f, 0.92f), new Vector2(0, 1), TextAnchor.MiddleLeft);
-                int price = ShopCatalog.EffectivePrice(item, activeDiscount);
-                Label(row.transform, EconomyManager.FormatRupees(price), new Vector2(-156, 0), new Vector2(110, 40), 20,
-                    new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(1, 0.5f), TextAnchor.MiddleRight);
-
-                int capturedIndex = i;
-                var btnObj = Box("Buy_" + item.id, row.transform, new Vector2(-12, 0), new Vector2(124, 42),
-                    new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Color(0.16f, 0.44f, 0.28f, 0.96f));
-                var btn = btnObj.AddComponent<Button>();
-                btn.targetGraphic = btnObj.GetComponent<Image>();
-                btn.onClick.AddListener(() => BuyItemAt(capturedIndex));
-                Label(btnObj.transform, "BUY", Vector2.zero, new Vector2(118, 38), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
-                buyButtons.Add(btn);
+                var view = rowPool.Acquire();
+                view.BoundIndex = i;
+                view.Rect.anchoredPosition = new Vector2(0, -12f - i * 64f);
+                view.NameText.text = item.displayName;
+                view.DescText.text = string.IsNullOrEmpty(item.description) ? "Local item" : item.description;
+                view.PriceText.text = EconomyManager.FormatRupees(ShopCatalog.EffectivePrice(item, activeDiscount));
+                activeRows.Add(view);
+                buyButtons.Add(view.BuyButton);
             }
         }
 
@@ -155,12 +184,10 @@ namespace SheruBhai.UI
         {
             if (economy == null) return;
             balanceText.text = "Money: " + EconomyManager.FormatRupees(economy.Balance);
-            for (int i = 0; i < buyButtons.Count && i < currentItems.Count; i++)
+            for (int i = 0; i < activeRows.Count && i < currentItems.Count; i++)
             {
                 bool affordable = economy.CanAfford(ShopCatalog.EffectivePrice(currentItems[i], activeDiscount));
-                var img = buyButtons[i].GetComponent<Image>();
-                if (img != null)
-                    img.color = affordable ? new Color(0.16f, 0.44f, 0.28f, 0.96f) : new Color(0.24f, 0.24f, 0.26f, 0.75f);
+                activeRows[i].BuyImage.color = affordable ? new Color(0.16f, 0.44f, 0.28f, 0.96f) : new Color(0.24f, 0.24f, 0.26f, 0.75f);
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SheruBhai.Core;
 using SheruBhai.Economy;
 using SheruBhai.Mission;
 using UnityEngine;
@@ -9,13 +10,24 @@ namespace SheruBhai.UI
 {
     public sealed class MissionPanel
     {
+        private sealed class MissionRowView
+        {
+            public GameObject Root, TrackRoot;
+            public RectTransform Rect;
+            public Image BadgeImage, TrackImage;
+            public Text BadgeText, TitleText, DetailText, RewardText, TrackText;
+            public Button TrackButton;
+            public string BoundMissionId;
+        }
+
         private readonly GameObject root;
         private readonly Transform rowsContainer;
         private readonly Font font;
         private readonly Text progressHeader, statsText, unlocksText;
         private readonly Button closeButton;
         private readonly Action<bool> onVisibilityChanged;
-        private readonly List<GameObject> spawnedRows = new List<GameObject>();
+        private readonly ObjectPool<MissionRowView> rowPool;
+        private readonly List<MissionRowView> activeRows = new List<MissionRowView>();
         private readonly List<Button> trackButtons = new List<Button>();
 
         private MissionManager missions;
@@ -66,7 +78,49 @@ namespace SheruBhai.UI
             closeButton.onClick.AddListener(Close);
             Label(closeObj.transform, "CLOSE", Vector2.zero, new Vector2(140, 44), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
 
+            rowPool = new ObjectPool<MissionRowView>(
+                CreateRowView,
+                v => v.Root.SetActive(true),
+                v => v.Root.SetActive(false),
+                v => { if (v.Root != null) UnityEngine.Object.Destroy(v.Root); },
+                maxCapacity: 8);
+
             root.SetActive(false);
+        }
+
+        private MissionRowView CreateRowView()
+        {
+            var row = Box("MissionRow", rowsContainer, Vector2.zero, new Vector2(888, 53),
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(0.08f, 0.14f, 0.16f, 0.92f));
+            var badgeBox = Box("Badge", row.transform, new Vector2(10, 0), new Vector2(112, 34),
+                new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Color(0.22f, 0.26f, 0.30f, 0.92f));
+            var trackObj = Box("Track", row.transform, new Vector2(-10, 0), new Vector2(106, 36),
+                new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Color(0.16f, 0.40f, 0.34f, 0.96f));
+
+            var view = new MissionRowView
+            {
+                Root = row,
+                Rect = row.GetComponent<RectTransform>(),
+                BadgeImage = badgeBox.GetComponent<Image>(),
+                BadgeText = Label(badgeBox.transform, "", Vector2.zero, new Vector2(108, 30), 13, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter),
+                TitleText = Label(row.transform, "", new Vector2(134, -4), new Vector2(460, 24), 18, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft),
+                DetailText = Label(row.transform, "", new Vector2(134, -27), new Vector2(540, 22), 13, new Color(0.76f, 0.84f, 0.86f, 0.94f), new Vector2(0, 1), TextAnchor.MiddleLeft),
+                RewardText = Label(row.transform, "", new Vector2(-128, 0), new Vector2(96, 36), 19, new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(1, 0.5f), TextAnchor.MiddleRight),
+                TrackRoot = trackObj,
+                TrackImage = trackObj.GetComponent<Image>(),
+                TrackButton = trackObj.AddComponent<Button>(),
+                TrackText = Label(trackObj.transform, "TRACK", Vector2.zero, new Vector2(102, 34), 14, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter)
+            };
+            view.TrackButton.targetGraphic = view.TrackImage;
+            view.TrackButton.onClick.AddListener(() =>
+            {
+                if (missions != null && !string.IsNullOrEmpty(view.BoundMissionId))
+                {
+                    missions.Track(view.BoundMissionId);
+                    Refresh();
+                }
+            });
+            return view;
         }
 
         public void Open(MissionManager missionManager, ProgressionManager progressionManager, EconomyManager economyManager)
@@ -109,8 +163,8 @@ namespace SheruBhai.UI
                 unlocksText.text = "Unlocked Perks: " + string.Join("  |  ", names);
             }
 
-            foreach (var row in spawnedRows) if (row != null) UnityEngine.Object.Destroy(row);
-            spawnedRows.Clear();
+            foreach (var row in activeRows) rowPool.Release(row);
+            activeRows.Clear();
             trackButtons.Clear();
 
             var ordered = SortMissionsForDisplay();
@@ -130,58 +184,46 @@ namespace SheruBhai.UI
                     : badge == "ACTIVE" ? new Color(0.18f, 0.36f, 0.54f, 0.96f)
                     : new Color(0.22f, 0.26f, 0.30f, 0.92f);
 
-                float y = -8f - i * 59f;
-                var row = Box("MissionRow_" + def.id, rowsContainer, new Vector2(0, y), new Vector2(888, 53),
-                    new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(0.08f, 0.14f, 0.16f, 0.92f));
-                spawnedRows.Add(row);
+                var view = rowPool.Acquire();
+                view.BoundMissionId = def.id;
+                view.Rect.anchoredPosition = new Vector2(0, -8f - i * 59f);
+                view.BadgeImage.color = badgeColor;
+                view.BadgeText.text = badge;
+                view.TitleText.text = string.IsNullOrWhiteSpace(def.title) ? def.id : def.title;
 
-                var badgeBox = Box("Badge", row.transform, new Vector2(10, 0), new Vector2(112, 34),
-                    new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), badgeColor);
-                Label(badgeBox.transform, badge, Vector2.zero, new Vector2(108, 30), 13, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
-
-                string title = string.IsNullOrWhiteSpace(def.title) ? def.id : def.title;
-                Label(row.transform, title, new Vector2(134, -4), new Vector2(460, 24), 18, Color.white, new Vector2(0, 1), TextAnchor.MiddleLeft);
-
-                string detail;
                 if (hasState && !st.completed && st.status == MissionStatus.Active)
                 {
                     var obj = missions.GetCurrentObjective(def.id);
-                    detail = obj != null ? "Objective: " + obj.description : "Progress: " + st.progress + " / " + def.EffectiveStepCount;
+                    view.DetailText.text = obj != null ? "Objective: " + obj.description : "Progress: " + st.progress + " / " + def.EffectiveStepCount;
                 }
                 else if (hasState && st.status == MissionStatus.Failed)
                 {
-                    detail = "Failed: " + (string.IsNullOrWhiteSpace(st.failureReason) ? "Talk to giver to retry." : st.failureReason);
+                    view.DetailText.text = "Failed: " + (string.IsNullOrWhiteSpace(st.failureReason) ? "Talk to giver to retry." : st.failureReason);
                 }
                 else if (hasState && st.completed)
                 {
                     int paid = st.paidReward > 0 ? st.paidReward : def.reward;
-                    detail = "Completed · Earned " + EconomyManager.FormatRupees(paid)
+                    view.DetailText.text = "Completed · Earned " + EconomyManager.FormatRupees(paid)
                         + (!string.IsNullOrWhiteSpace(def.unlockActivityTitle) ? " · Unlocked: " + def.unlockActivityTitle : "");
                 }
                 else
                 {
-                    detail = string.IsNullOrWhiteSpace(def.description) ? "Talk to local NPC to begin." : def.description;
+                    view.DetailText.text = string.IsNullOrWhiteSpace(def.description) ? "Talk to local NPC to begin." : def.description;
                 }
-                Label(row.transform, detail, new Vector2(134, -27), new Vector2(540, 22), 13,
-                    new Color(0.76f, 0.84f, 0.86f, 0.94f), new Vector2(0, 1), TextAnchor.MiddleLeft);
 
                 int previewReward = hasState && st.completed && st.paidReward > 0 ? st.paidReward : progression.CalculateMissionReward(def);
-                Label(row.transform, EconomyManager.FormatRupees(previewReward), new Vector2(-128, 0), new Vector2(96, 36), 19,
-                    new Color(0.96f, 0.72f, 0.35f, 1f), new Vector2(1, 0.5f), TextAnchor.MiddleRight);
+                view.RewardText.text = EconomyManager.FormatRupees(previewReward);
 
-                if (hasState && !st.completed && st.status == MissionStatus.Active)
+                bool canTrack = hasState && !st.completed && st.status == MissionStatus.Active;
+                view.TrackRoot.SetActive(canTrack);
+                if (canTrack)
                 {
-                    string capturedId = def.id;
-                    var trackObj = Box("Track_" + def.id, row.transform, new Vector2(-10, 0), new Vector2(106, 36),
-                        new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f),
-                        missions.TrackedMissionId == def.id ? new Color(0.68f, 0.46f, 0.12f, 0.96f) : new Color(0.16f, 0.40f, 0.34f, 0.96f));
-                    var btn = trackObj.AddComponent<Button>();
-                    btn.targetGraphic = trackObj.GetComponent<Image>();
-                    btn.onClick.AddListener(() => { missions.Track(capturedId); Refresh(); });
-                    Label(trackObj.transform, missions.TrackedMissionId == def.id ? "TRACKED" : "TRACK", Vector2.zero, new Vector2(102, 34), 14,
-                        Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
-                    trackButtons.Add(btn);
+                    bool tracked = missions.TrackedMissionId == def.id;
+                    view.TrackImage.color = tracked ? new Color(0.68f, 0.46f, 0.12f, 0.96f) : new Color(0.16f, 0.40f, 0.34f, 0.96f);
+                    view.TrackText.text = tracked ? "TRACKED" : "TRACK";
+                    trackButtons.Add(view.TrackButton);
                 }
+                activeRows.Add(view);
             }
         }
 

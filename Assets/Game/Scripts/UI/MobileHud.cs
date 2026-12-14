@@ -35,6 +35,9 @@ namespace SheruBhai.UI
         private PlayerInteractor interactor;
         private PlayerMotor motor;
         private WorldBootstrap world;
+        private NpcController cachedMarkerNpc;
+        private string cachedMarkerNpcId;
+        private float nextSlowHudTick;
         private int lastBalance = int.MinValue, lastMinute = -1, lastEnergy = -1, lastHunger = -1, lastThirst = -1;
         private const float SpeedBarMaxWidth = 244f;
 
@@ -215,8 +218,12 @@ namespace SheruBhai.UI
                     needsText.text = "EN " + en + "% · FD " + fd + "% · WT " + wt + "%";
                 }
             }
-            UpdateObjectiveTracker();
-            miniMap?.Tick(game, player, world);
+            if (Time.unscaledTime >= nextSlowHudTick)
+            {
+                nextSlowHudTick = Time.unscaledTime + 0.1f;
+                UpdateObjectiveTracker();
+                miniMap?.Tick(game, player, world);
+            }
 
             bool overlayOpen = game.UI != null && game.UI.IsOverlayOpen;
             var bike = game.Players.ActiveVehicle as MotorcycleController;
@@ -230,21 +237,26 @@ namespace SheruBhai.UI
             if (inVehicle)
             {
                 string region = world != null ? WorldDefinition.RegionAt(bike.transform.position) : "Practice yard";
-                prompt.text = region;
-                vehicleTitleText.text = bike.Definition != null ? bike.Definition.vehicleName.ToUpperInvariant() : "MOTORCYCLE";
+                SetText(prompt, region);
+                SetText(vehicleTitleText, bike.Definition != null ? bike.Definition.vehicleName.ToUpperInvariant() : "MOTORCYCLE");
                 int kmh = Mathf.RoundToInt(bike.SpeedKmh);
-                speedText.text = kmh + " km/h";
+                SetText(speedText, kmh + " km/h");
                 float maxKmh = bike.Definition != null ? bike.Definition.maxForwardSpeed * 3.6f : 70f;
                 speedBarFill.sizeDelta = new Vector2(SpeedBarMaxWidth * Mathf.Clamp01(bike.SpeedKmh / Mathf.Max(1f, maxKmh)), 8f);
-                vehicleStatusText.text = bike.StatusText;
+                SetText(vehicleStatusText, bike.StatusText);
                 engineImage.color = bike.Engine == EngineState.Running ? gasTint : panel;
                 return;
             }
 
             string hint = interactor != null ? interactor.Prompt : "";
-            prompt.text = string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint;
+            SetText(prompt, string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint);
             interactImage.color = string.IsNullOrEmpty(hint) ? panel : new Color(0.48f, 0.32f, 0.10f, 0.88f);
-            movement.text = motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN";
+            SetText(movement, motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN");
+        }
+
+        private static void SetText(Text target, string value)
+        {
+            if (target != null && target.text != value) target.text = value;
         }
 
         private void UpdateObjectiveTracker()
@@ -297,12 +309,18 @@ namespace SheruBhai.UI
             }
         }
 
-        private static Vector3 ResolveMarkerTarget(MissionObjectiveDefinition obj)
+        private Vector3 ResolveMarkerTarget(MissionObjectiveDefinition obj)
         {
             if (!string.IsNullOrWhiteSpace(obj.targetNpcId))
             {
-                foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsSortMode.None))
-                    if (npc.Definition != null && npc.Definition.id == obj.targetNpcId) return npc.transform.position;
+                if (cachedMarkerNpc == null || cachedMarkerNpcId != obj.targetNpcId)
+                {
+                    cachedMarkerNpcId = obj.targetNpcId;
+                    cachedMarkerNpc = null;
+                    foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsSortMode.None))
+                        if (npc.Definition != null && npc.Definition.id == obj.targetNpcId) { cachedMarkerNpc = npc; break; }
+                }
+                if (cachedMarkerNpc != null) return cachedMarkerNpc.transform.position;
             }
             return obj.markerPosition;
         }

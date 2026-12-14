@@ -69,7 +69,8 @@ namespace SheruBhai.World
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.06f, 0.06f, 0.08f), new Color(0.25f, 0.23f, 0.18f), daylight);
             RenderSettings.fogColor = horizon; RenderSettings.fogDensity = Mathf.Lerp(0.002f, 0.007f, cloud);
             if (nightBulbs != null) foreach (var bulb in nightBulbs) if (bulb != null) bulb.enabled = isNight;
-            day.volume = 0.34f * daylight; night.volume = 0.28f * (1f - daylight);
+            float musicScale = game != null && game.Audio != null ? game.Audio.MusicVolume : 0.7f;
+            day.volume = 0.34f * daylight * musicScale; night.volume = 0.28f * (1f - daylight) * musicScale;
         }
         private void OnDestroy()
         {

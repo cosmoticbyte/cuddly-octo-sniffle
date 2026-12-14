@@ -37,6 +37,7 @@ namespace SheruBhai.Core
         public EconomyManager Economy { get; private set; }
         public WorldManager World { get; private set; }
         public PlayerNeeds Needs { get; private set; }
+        public PerformanceMonitor Performance { get; private set; }
         private bool hasSession;
         private SaveData pendingLoadData;
 
@@ -72,6 +73,7 @@ namespace SheruBhai.Core
                 Progression = new ProgressionManager(Missions, Economy);
                 World = new WorldManager(Settings.startingHour, Settings.dayLengthMinutes);
                 Needs = new PlayerNeeds(Resources.Load<LifeSimulationSettings>("LifeSimulationSettings"));
+                Performance = new PerformanceMonitor();
                 Saves = new SaveManager(Application.persistentDataPath);
                 Audio = new AudioManager(transform, Settings.masterVolume);
                 UserSettings = new GameSettings();
@@ -104,7 +106,12 @@ namespace SheruBhai.Core
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == Settings.mainMenuScene) SetState(GameState.MainMenu);
-            else if (IsPlayableScene(scene.name)) { hasSession = true; SetState(GameState.Playing); }
+            else if (IsPlayableScene(scene.name))
+            {
+                hasSession = true;
+                SetState(GameState.Playing);
+                UserSettings?.ApplySceneGraphics();
+            }
         }
 
         private void OnPlayerRegistered(Transform actor)
@@ -118,6 +125,7 @@ namespace SheruBhai.Core
         private void Update()
         {
             if (!IsInitialized) return;
+            Performance?.RecordFrame(Time.unscaledDeltaTime);
             if (Input.PausePressed)
             {
                 if (UI.IsOverlayOpen) UI.CloseOverlays();

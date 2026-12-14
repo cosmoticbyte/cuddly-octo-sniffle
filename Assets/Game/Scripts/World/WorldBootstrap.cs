@@ -64,14 +64,15 @@ namespace SheruBhai.World
             definition.Validate();
             if (content != null) { Terrain = content.GetComponentInChildren<Terrain>(); return; }
             content = new GameObject("WorldContent").transform; content.SetParent(transform, false);
+            var staticBatch = new GameObject("StaticWorldBatch").transform; staticBatch.SetParent(content, false);
             BuildTerrain();
-            Roads();
+            Roads(staticBatch);
             Motorcycle(instantiatePrefab);
             foreach (var site in definition.sites) Site(site, instantiatePrefab);
             Phase6MissionProps();
-            FarmsAndWater();
+            FarmsAndWater(staticBatch);
             Vegetation(instantiatePrefab);
-            for (int z = -120; z <= 120; z += 24) StreetLight(z % 48 == 0 ? -6 : 6, z);
+            for (int z = -120; z <= 120; z += 24) StreetLight(staticBatch, z % 48 == 0 ? -6 : 6, z);
             Sign("PEEPALGAON\nSaanjh Bazaar 190 m north", new Vector3(-5.4f, 0, -116));
             Sign("SAANJH BAZAAR\nBus stop / Kirana / Garage", new Vector3(-6, 0, 45));
             Sign("Peepalgaon south\nKeep left / Slow near homes", new Vector3(6, 0, -42), 180);
@@ -80,9 +81,10 @@ namespace SheruBhai.World
             {
                 float hx = WorldDefinition.HeightAt(side * 146, along);
                 float hz = WorldDefinition.HeightAt(along, side * 146);
-                Part(content, "Rural boundary fence", new Vector3(side * 146, hx + 1f, along), new Vector3(0.18f, 3.5f, 10), definition.wood);
-                Part(content, "Rural boundary fence", new Vector3(along, hz + 1f, side * 146), new Vector3(10, 3.5f, 0.18f), definition.wood);
+                Part(staticBatch, "Rural boundary fence", new Vector3(side * 146, hx + 1f, along), new Vector3(0.18f, 3.5f, 10), definition.wood);
+                Part(staticBatch, "Rural boundary fence", new Vector3(along, hz + 1f, side * 146), new Vector3(10, 3.5f, 0.18f), definition.wood);
             }
+            if (Application.isPlaying) StaticBatchingUtility.Combine(staticBatch.gameObject);
             var sunObject = new GameObject("Saanjh dynamic sun", typeof(Light)); sunObject.transform.SetParent(content, false);
             var sun = sunObject.GetComponent<Light>(); sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.Euler(50, -32, 0); sun.intensity = 1.2f;
@@ -127,15 +129,15 @@ namespace SheruBhai.World
             Terrain.detailObjectDistance = 40; Terrain.detailObjectDensity = 0.35f;
             if (Application.isPlaying) ownedTerrain = data;
         }
-        private void Roads()
+        private void Roads(Transform batch)
         {
-            Part(content, "Connected village-to-town road", new Vector3(0, 0.035f, 0), new Vector3(8, 0.07f, 256), definition.road);
-            Part(content, "Village dirt lane", new Vector3(0, 0.025f, -95), new Vector3(170, 0.05f, 5), definition.soil);
-            Part(content, "Town market road", new Vector3(0, 0.04f, 85), new Vector3(110, 0.08f, 7), definition.road);
+            Part(batch, "Connected village-to-town road", new Vector3(0, 0.035f, 0), new Vector3(8, 0.07f, 256), definition.road);
+            Part(batch, "Village dirt lane", new Vector3(0, 0.025f, -95), new Vector3(170, 0.05f, 5), definition.soil);
+            Part(batch, "Town market road", new Vector3(0, 0.04f, 85), new Vector3(110, 0.08f, 7), definition.road);
             for (int z = -120; z <= 120; z += 8)
-                Part(content, "Road centre dash", new Vector3(0, 0.078f, z), new Vector3(0.12f, 0.008f, 2.5f), definition.plaster, false);
+                Part(batch, "Road centre dash", new Vector3(0, 0.078f, z), new Vector3(0.12f, 0.008f, 2.5f), definition.plaster, false);
             foreach (int side in new[] { -1, 1 })
-                Part(content, "Town pavement", new Vector3(side * 6, 0.055f, 85), new Vector3(3, 0.11f, 80), definition.soil);
+                Part(batch, "Town pavement", new Vector3(side * 6, 0.055f, 85), new Vector3(3, 0.11f, 80), definition.soil);
         }
         private void Motorcycle(Func<GameObject, Transform, GameObject> factory)
         {
@@ -297,16 +299,18 @@ namespace SheruBhai.World
             spiceObj.actionPrompt = "Pick Up Spice Parcel for Kamla Chachi (Town Errand)";
             spiceObj.localPromptPoint = Vector3.up * 0.55f;
         }
-        private void FarmsAndWater()
+        private void FarmsAndWater(Transform batch)
         {
             foreach (int side in new[] {-1,1})
             {
-                var farm = Root("Working field plots", new Vector3(side * 63, 0, -63));
+                var farm = new GameObject("Working field plots").transform;
+                farm.SetParent(batch, false); farm.localPosition = new Vector3(side * 63, 0, -63);
                 Part(farm, "Tilled soil", new Vector3(0, 0.025f, 0), new Vector3(30, 0.05f, 35), definition.soil);
                 for (int row = -6; row <= 6; row++)
                     Part(farm, "Crop row", new Vector3(row * 2, 0.22f, 0), new Vector3(0.5f, 0.44f, 32), definition.foliage, false);
             }
-            var pond = Root("Fenced irrigation tank", new Vector3(-80, 0, 0));
+            var pond = new GameObject("Fenced irrigation tank").transform;
+            pond.SetParent(batch, false); pond.localPosition = new Vector3(-80, 0, 0);
             Part(pond, "Tank bed", new Vector3(0, 0.1f, 0), new Vector3(17, 0.2f, 13), definition.brick);
             Part(pond, "Shallow water", new Vector3(0, 0.22f, 0), new Vector3(16, 0.04f, 12), definition.water, false);
             foreach (int side in new[] {-1,1})
@@ -329,12 +333,15 @@ namespace SheruBhai.World
                 tree.GetComponent<ModularTree>().Build(definition);
             }
         }
-        private void StreetLight(float x, float z)
+        private void StreetLight(Transform batch, float x, float z)
         {
-            var root = Root("Street light", new Vector3(x, 0, z));
-            Part(root, "Pole", new Vector3(0, 2.5f, 0), new Vector3(0.12f, 5, 0.12f), definition.metal);
-            Part(root, "Lamp arm", new Vector3(-Mathf.Sign(x) * 0.55f, 4.8f, 0), new Vector3(1.2f, 0.1f, 0.1f), definition.metal);
-            bulbs.Add(Part(root, "Night bulb", new Vector3(-Mathf.Sign(x), 4.7f, 0), new Vector3(0.4f, 0.12f, 0.25f), definition.emissive, false).GetComponent<Renderer>());
+            var poleRoot = new GameObject("Street light pole").transform;
+            poleRoot.SetParent(batch, false); poleRoot.localPosition = new Vector3(x, 0, z);
+            Part(poleRoot, "Pole", new Vector3(0, 2.5f, 0), new Vector3(0.12f, 5, 0.12f), definition.metal);
+            Part(poleRoot, "Lamp arm", new Vector3(-Mathf.Sign(x) * 0.55f, 4.8f, 0), new Vector3(1.2f, 0.1f, 0.1f), definition.metal);
+            // Night bulb remains outside static batch so day/night renderer toggle stays dynamic.
+            var bulbRoot = Root("Street light bulb", new Vector3(x, 0, z));
+            bulbs.Add(Part(bulbRoot, "Night bulb", new Vector3(-Mathf.Sign(x), 4.7f, 0), new Vector3(0.4f, 0.12f, 0.25f), definition.emissive, false, PrimitiveType.Cube, false).GetComponent<Renderer>());
         }
         private void Sign(string label, Vector3 position, float yaw = 0)
         {

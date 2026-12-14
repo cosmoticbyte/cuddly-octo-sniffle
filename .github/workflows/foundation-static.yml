@@ -19,5 +19,6 @@ jobs:
       - run: python tools/validate_npc_life_assets.py
       - run: python tools/validate_missions_economy_assets.py
       - run: python tools/validate_ui_inventory_save.py
+      - run: python tools/validate_android_release.py
       - run: git diff --check
 # These checks do not replace licensed Unity compilation or device acceptance.

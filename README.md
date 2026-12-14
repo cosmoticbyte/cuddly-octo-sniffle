@@ -2,7 +2,7 @@
 
 An original Android third-person Indian open-world life simulator, built with **Unity 6 LTS, C# and URP**. The intended world includes a village and small town; characters, missions and branding must be original.
 
-**Current milestone: Phase 7 complete mobile UI, inventory, settings and full save/load system implemented in source/assets; Unity/Android save/load and scaling acceptance remains pending (NOT marked complete).** Adds Indian open-world Main Menu (Play/Continue/Settings/About/Exit + New Game confirmation), functional 2D Mini-Map, 12-slot Inventory UI with procedural item icons (Add/Use/Remove), Pause Menu, full 5-option Settings, and checksummed Android Save/Load persisting player position, rotation, money, inventory, missions, time and world progression. See [Phase 7 UI, inventory & save system](docs/PHASE_7_UI_INVENTORY_AND_SAVE_SYSTEM.md).
+**Current milestone: Phases 1–8 implemented in source/assets (optimization & Android release preparation complete; Unity Editor compilation, Test Runner, physical Android 30 FPS profiling, and APK/AAB build execution remain pending external Unity/Android verification).** Complete playable Indian open-world life simulator set in **Saanjh Valley** featuring on-foot exploration, the **Raahi 125** motorcycle, 5 scheduled NavMesh NPCs, Dialogue & Shops, 3 multi-step missions with Indian Rupee (`₹`) economy & progression unlocks, 12-slot Inventory, functional Mini-Map, Settings (Low/Medium/High URP tiers), checksummed Android Save/Load, and automated Android APK/AAB release tooling. See [Build Instructions](docs/BUILD_INSTRUCTIONS.md), [Known Issues](docs/KNOWN_ISSUES.md), and [Phase 8 Optimization & Android Release](docs/PHASE_8_OPTIMIZATION_AND_ANDROID_RELEASE.md).
 
 ## Requirements and dependencies
 
@@ -41,6 +41,12 @@ If Console reports compile/import errors, stop and retain the complete logs. Uni
 | Sensitivity | Pause menu +/− | Same; saved as a user preference |
 
 New Game now starts in Peepalgaon at `(0, 0.22, -112)`, facing north. Visit Babli Chai west of the road, accept its errand, then follow the road to Saanjh Bazaar's bus stop. Houses have hinged entrances and walkable ground floors; Kirana counters sell items; the well supplies water. Garage/fuel landmarks expose inspection information, not vehicle servicing or driving. To use the earlier controller course, open TestArea directly in Unity and press Play. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
+
+## Phase 8 optimization, Android release & deliverables
+
+- **Performance Optimizations:** Runtime static batching (`StaticWorldBatch` + per-house batching), non-solid shadow culling, 3 URP quality tiers (**Mobile Low / Medium / High** with `MobileLowURP`, `MobileURP`, `MobileHighURP`), dynamic terrain/camera/LOD scaling, distance-based NPC AI LOD, `ObjectPool<T>` UI row pooling in Shops & Missions, cached/throttled HUD & Mini-Map ticks, and zero-alloc `PerformanceMonitor` for real FPS measurement.
+- **Android Release Config:** Package `com.sherubhai.game`, landscape-only (`sensorLandscape`), ARM64 IL2CPP, API 26–34, Optimized Frame Pacing, minimal `AndroidManifest.xml` (zero unnecessary permissions), original 512×512 App Icon (`SheruBhaiIcon.png`) & 1024×512 Splash Logo (`SheruBhaiSplash.png`), and one-click Editor/CLI build commands (`Sheru Bhai → Android → Build Testing APK / Build Release AAB`).
+- **Release Docs:** [Android Build Instructions](docs/BUILD_INSTRUCTIONS.md) · [Known Issues & Validation Report](docs/KNOWN_ISSUES.md) · [Phase 8 Summary](docs/PHASE_8_OPTIMIZATION_AND_ANDROID_RELEASE.md). *(Note: No `.apk` or `.aab` binary is committed or claimed generated in this headless sandbox; build in Unity `6000.0.32f1` with Android Build Support.)*
 
 ## Phase 7 UI, inventory, settings & save/load
 
@@ -167,6 +173,7 @@ python3 -m venv .venv
 .venv/bin/python tools/validate_npc_life_assets.py
 .venv/bin/python tools/validate_missions_economy_assets.py
 .venv/bin/python tools/validate_ui_inventory_save.py
+.venv/bin/python tools/validate_android_release.py
 git diff --check
 ```
 

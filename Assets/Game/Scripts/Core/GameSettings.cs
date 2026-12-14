@@ -117,8 +117,32 @@ namespace SheruBhai.Core
                 if (QualitySettings.GetQualityLevel() != target)
                     QualitySettings.SetQualityLevel(target, true);
             }
-            QualitySettings.shadowDistance = GraphicsQuality == GraphicsQualityPreset.Low ? 32f
-                : GraphicsQuality == GraphicsQualityPreset.High ? 64f : 48f;
+            QualitySettings.shadowDistance = GraphicsQuality == GraphicsQualityPreset.Low ? 18f
+                : GraphicsQuality == GraphicsQualityPreset.High ? 50f : 35f;
+            QualitySettings.lodBias = GraphicsQuality == GraphicsQualityPreset.Low ? 0.65f
+                : GraphicsQuality == GraphicsQualityPreset.High ? 1.25f : 1.0f;
+            QualitySettings.globalTextureMipmapLimit = GraphicsQuality == GraphicsQualityPreset.Low ? 1 : 0;
+            ApplySceneGraphics();
+        }
+
+        public void ApplySceneGraphics()
+        {
+            var cam = UnityEngine.Camera.main;
+            if (cam != null)
+            {
+                cam.farClipPlane = GraphicsQuality == GraphicsQualityPreset.Low ? 155f
+                    : GraphicsQuality == GraphicsQualityPreset.High ? 245f : 200f;
+            }
+            var terrain = Terrain.activeTerrain;
+            if (terrain != null)
+            {
+                terrain.heightmapPixelError = GraphicsQuality == GraphicsQualityPreset.Low ? 14f
+                    : GraphicsQuality == GraphicsQualityPreset.High ? 5f : 8f;
+                terrain.basemapDistance = GraphicsQuality == GraphicsQualityPreset.Low ? 55f
+                    : GraphicsQuality == GraphicsQualityPreset.High ? 110f : 80f;
+                terrain.detailObjectDensity = GraphicsQuality == GraphicsQualityPreset.Low ? 0.15f
+                    : GraphicsQuality == GraphicsQualityPreset.High ? 0.5f : 0.35f;
+            }
         }
 
         private static float ClampFinite(float value, float min, float max, float fallback)
