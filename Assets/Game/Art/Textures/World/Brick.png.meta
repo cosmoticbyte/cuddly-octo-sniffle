@@ -1,0 +1,27 @@
+fileFormatVersion: 2
+guid: 66048b5520a35a8db34164c04674cd88
+TextureImporter:
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 1
+    sRGBTexture: 1
+  isReadable: 0
+  textureType: 0
+  textureShape: 1
+  maxTextureSize: 256
+  textureSettings:
+    filterMode: 1
+    aniso: 1
+    wrapU: 0
+    wrapV: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: Android
+    maxTextureSize: 256
+    textureFormat: 45
+    textureCompression: 1
+    compressionQuality: 50
+    overridden: 1
+  userData:
+  assetBundleName:
+  assetBundleVariant:

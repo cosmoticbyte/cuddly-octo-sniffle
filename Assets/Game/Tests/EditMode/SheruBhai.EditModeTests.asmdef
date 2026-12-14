@@ -1,0 +1,6 @@
+{
+  "name": "SheruBhai.EditModeTests",
+  "references": ["SheruBhai.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

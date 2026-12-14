@@ -1,0 +1,6 @@
+{
+  "name": "SheruBhai.Runtime",
+  "rootNamespace": "SheruBhai",
+  "references": ["Unity.InputSystem", "UnityEngine.UI"],
+  "autoReferenced": true
+}

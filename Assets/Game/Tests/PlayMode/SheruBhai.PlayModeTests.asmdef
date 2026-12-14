@@ -1,0 +1,11 @@
+{
+  "name": "SheruBhai.PlayModeTests",
+  "references": [
+    "SheruBhai.Runtime",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

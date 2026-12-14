@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0f9eaed94045e0d8e00bbbbf2c5147c, type: 3}
+  m_Name: MechanicJob
+  m_EditorClassIdentifier:
+  id: saanjh.mission.mechanic_job
+  title: Mechanic Job
+  description: Help Ustad Rafiq at Raahi Garage by fetching the spare clutch crate and completing the repair shift.
+  category: 2
+  giverNpcId: npc.mechanic.rafiq
+  requiredProgress: 2
+  reward: 260
+  bonusReward: 0
+  timeLimitGameHours: 0
+  startGrantItemId:
+  unlockActivityId: unlock.garage_tuning
+  unlockActivityTitle: Raahi Express Tuning (+10% Bike Acceleration)
+  objectives:
+  - objectiveId: collect_parts
+    description: Collect the Clutch & Spanner crate near Saanjh Bus Stop lane.
+    hasMarker: 1
+    markerPosition: {x: 20.5, y: 0.45, z: 58}
+    targetNpcId:
+    requiredItemId:
+    consumeRequiredItem: 0
+    grantItemId: garage_repair_kit
+  - objectiveId: repair_workbench
+    description: Complete the service shift at the Raahi Garage repair bay.
+    hasMarker: 1
+    markerPosition: {x: 45.2, y: 0.6, z: 68.2}
+    targetNpcId:
+    requiredItemId: garage_repair_kit
+    consumeRequiredItem: 1
+    grantItemId:

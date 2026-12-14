@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af0562603339539498a48de671d56916, type: 3}
+  m_Name: RameshKirana
+  m_EditorClassIdentifier:
+  id: npc.shopkeeper.ramesh
+  npcName: Ramesh Kirana
+  role: 0
+  interactionRange: 3.0
+  walkSpeed: 1.55
+  shirtColor: {r: 0.86, g: 0.78, b: 0.58, a: 1}
+  trouserColor: {r: 0.3, g: 0.25, b: 0.2, a: 1}
+  skinColor: {r: 0.52, g: 0.33, b: 0.2, a: 1}
+  accentColor: {r: 0.8, g: 0.26, b: 0.14, a: 1}
+  schedule:
+  - startHour: 6
+    endHour: 13
+    activityLabel: Morning Kirana Counter
+    position: {x: 31.5, y: 0, z: -112}
+    facingYaw: -90
+    wanderRadius: 1.5
+  - startHour: 13
+    endHour: 14.5
+    activityLabel: Midday Village Lane Break
+    position: {x: 14, y: 0, z: -95}
+    facingYaw: 180
+    wanderRadius: 2.0
+  - startHour: 14.5
+    endHour: 20
+    activityLabel: Evening Shop Hours
+    position: {x: 31.5, y: 0, z: -112}
+    facingYaw: -90
+    wanderRadius: 1.5
+  - startHour: 20
+    endHour: 6
+    activityLabel: Night Rest by Porch
+    position: {x: 29.5, y: 0, z: -116}
+    facingYaw: -45
+    wanderRadius: 0.0
+  greetingLines:
+  - "Namaste Sheru! Fresh poha, masala chai and Saanjh grain sacks just arrived at Peepalgaon Kirana."
+  - "If your energy or water runs low on the road, grab a bite here anytime."
+  - "Tap Open Shop whenever you want to check today's rates."
+  nightLines:
+  - "Closing up the shutter soon, Sheru, though I can still hand you supplies if you need them."
+  - "Better get a good night's sleep on your charpai before dawn."
+  mission: {fileID: 11400000, guid: 0f87e58c299953eba951105f4fe5dcd3, type: 2}
+  advancesMissionOnTalk: 1
+  offeredMission: {fileID: 11400000, guid: a0266f3501bd5e6da4a80f17f6308235, type: 2}
+  missionOfferLines:
+  - "Namaste Sheru! Fresh supplies just arrived, and I need a quick hand with a Village Delivery."
+  - "Carry this ration sack to Neem House 3 up the east lane before the family closes for dinner—I'll pay you well."
+  - "Tap Open Shop to browse my store, or Accept Mission to take the delivery job."
+  missionActiveLines:
+  - "The ration sack is packed and ready with you, Sheru."
+  - "Follow the golden marker up to Neem House 3 porch in Peepalgaon to drop it off."
+  missionReturnLines: []
+  missionCompleteLines:
+  - "Shabash Sheru! Neem House 3 got their ration right on time."
+  - "As a Peepalgaon Regular, you now get 10% off whenever you shop at my Kirana."
+  missionFailedLines:
+  - "Looks like the delivery window slipped past us, Sheru."
+  - "No worry—I packed a fresh sack. Tap Retry Mission whenever you are ready to run it again."
+  shopCatalog: {fileID: 11400000, guid: b40d1d30b1ec5ab288a705dbed44ee6a, type: 2}

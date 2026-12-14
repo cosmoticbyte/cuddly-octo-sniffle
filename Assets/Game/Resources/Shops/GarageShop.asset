@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd557ceac04655e588c730f5ac1fe3cc, type: 3}
+  m_Name: GarageShop
+  m_EditorClassIdentifier:
+  shopId: raahi.garage.supplies
+  shopName: Raahi Garage Supplies
+  items:
+  - id: workshop_chai
+    displayName: Workshop Chai
+    description: Strong cutting chai for riders (Energy +15, Water +20)
+    price: 10
+    energyRestore: 15
+    hungerRestore: 0
+    thirstRestore: 20
+  - id: road_water
+    displayName: Rider Water Bottle
+    description: Chilled bottle for the bazaar road (Water +40)
+    price: 20
+    energyRestore: 5
+    hungerRestore: 0
+    thirstRestore: 40
+  - id: spare_bulb
+    displayName: Spare Headlight Bulb
+    description: 12V commuter headlight bulb for Raahi 125
+    price: 60
+    energyRestore: 0
+    hungerRestore: 0
+    thirstRestore: 0
+  - id: puncture_kit
+    displayName: Puncture Repair Kit
+    description: Tube patches and lever pouch for long rides
+    price: 90
+    energyRestore: 0
+    hungerRestore: 0
+    thirstRestore: 0
+  - id: engine_oil
+    displayName: 4T Engine Oil (1 L)
+    description: Commuter 125cc engine oil tin
+    price: 120
+    energyRestore: 0
+    hungerRestore: 0
+    thirstRestore: 0

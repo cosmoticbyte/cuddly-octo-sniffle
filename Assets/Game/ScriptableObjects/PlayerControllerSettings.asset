@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd0b02d66b151538557eeceb00a2ac0, type: 3}
+  m_Name: PlayerControllerSettings
+  m_EditorClassIdentifier:
+  walkSpeed: 2
+  runSpeed: 4
+  sprintSpeed: 6.3
+  acceleration: 16
+  deceleration: 22
+  turnSpeed: 540
+  airControl: 0.35
+  jumpHeight: 1.1
+  gravity: -24
+  terminalSpeed: 42
+  coyoteTime: 0.09
+  jumpBuffer: 0.12
+  groundReach: 0.07
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  cameraPivot: {x: 0, y: 1.45, z: 0}
+  cameraDistance: 4.2
+  cameraRadius: 0.2
+  cameraSmoothTime: 0.07
+  pitchLimits: {x: -25, y: 65}
+  cameraMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  recoveryHeight: -15

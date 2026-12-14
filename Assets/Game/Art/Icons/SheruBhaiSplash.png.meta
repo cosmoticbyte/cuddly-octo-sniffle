@@ -1,0 +1,27 @@
+fileFormatVersion: 2
+guid: 8d359c418e07527d9d045d2aaab1840b
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 12
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+  textureFormat: 1
+  maxTextureSize: 1024
+  textureType: 8
+  spriteMode: 1
+  alphaIsTransparency: 1
+  isReadable: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    textureCompression: 1
+  - serializedVersion: 3
+    buildTarget: Android
+    maxTextureSize: 1024
+    overridden: 1
+    format: 47
+    textureCompression: 1

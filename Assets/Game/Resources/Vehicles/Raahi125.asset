@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4afc7635ce7c5731aaba6eb134c9e6f9, type: 3}
+  m_Name: Raahi125
+  m_EditorClassIdentifier:
+  id: raahi.125
+  vehicleName: Raahi 125
+  prefab: {fileID: 1000, guid: 42d5abc260fa541ab5d820b5a36a8c0e, type: 3}
+  mass: 135
+  centerOfMass: {x: 0, y: 0.28, z: 0}
+  maxForwardSpeed: 19
+  maxReverseSpeed: 1.8
+  acceleration: 7.8
+  brakeDeceleration: 13.5
+  reverseAcceleration: 3.2
+  coastDeceleration: 2.2
+  lateralGrip: 14
+  maxSteerAngle: 32
+  maxTurnRate: 95
+  minTurnSpeed: 0.35
+  wheelRadius: 0.31
+  wheelbase: 1.28
+  suspensionRestLength: 0.38
+  suspensionSpring: 4200
+  suspensionDamper: 460
+  maxLeanAngle: 26
+  leanSpeed: 7.5
+  engineStartDuration: 0.55
+  mountDuration: 0.42
+  dismountDuration: 0.38
+  maxExitSpeed: 3.5
+  recoveryHeight: -15
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  engineLoopClip: {fileID: 8300000, guid: 5d01f990b93a5cff950ce3fe43f8c6ba, type: 3}
+  engineStartClip: {fileID: 8300000, guid: 1779a4a8af35522e9f4297b859408b60, type: 3}
+  impactClip: {fileID: 8300000, guid: d7aa4618d5855fce9899f809e8d52cf7, type: 3}

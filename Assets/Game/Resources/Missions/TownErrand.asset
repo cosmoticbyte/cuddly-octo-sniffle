@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0f9eaed94045e0d8e00bbbbf2c5147c, type: 3}
+  m_Name: TownErrand
+  m_EditorClassIdentifier:
+  id: saanjh.mission.town_errand
+  title: Town Errand
+  description: Travel north to Saanjh Haat for Kamla Chachi, pick up her spice parcel and return it to Peepalgaon.
+  category: 3
+  giverNpcId: npc.resident.kamla
+  requiredProgress: 2
+  reward: 220
+  bonusReward: 0
+  timeLimitGameHours: 0
+  startGrantItemId:
+  unlockActivityId: unlock.bazaar_courier
+  unlockActivityTitle: Saanjh Trusted Courier (+25 Rupee Job Bonus)
+  objectives:
+  - objectiveId: collect_spices
+    description: Visit Saanjh Haat in town and pick up Kamla Chachi's spice parcel.
+    hasMarker: 1
+    markerPosition: {x: -19.6, y: 0.55, z: 87.6}
+    targetNpcId:
+    requiredItemId:
+    consumeRequiredItem: 0
+    grantItemId: haat_spice_bundle
+  - objectiveId: return_to_kamla
+    description: Return to Kamla Chachi in Peepalgaon and hand over the spice parcel.
+    hasMarker: 1
+    markerPosition: {x: -14, y: 0, z: -108}
+    targetNpcId: npc.resident.kamla
+    requiredItemId: haat_spice_bundle
+    consumeRequiredItem: 1
+    grantItemId:
