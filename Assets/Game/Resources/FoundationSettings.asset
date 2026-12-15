@@ -18,4 +18,6 @@ MonoBehaviour:
   dayLengthMinutes: 24
   masterVolume: 0.8
   mainMenuScene: MainMenu
+  loadingScene: Loading
   worldScene: SaanjhValley
+  loadingScreenMinSeconds: 0.6

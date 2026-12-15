@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace SheruBhai.Core
 {
+    // Centralized project configuration asset (Resources/FoundationSettings).
     [CreateAssetMenu(menuName = "Sheru Bhai/Foundation Settings")]
     public sealed class FoundationSettings : ScriptableObject
     {
@@ -11,6 +12,8 @@ namespace SheruBhai.Core
         [Min(1f)] public float dayLengthMinutes = 24f;
         [Range(0f, 1f)] public float masterVolume = 0.8f;
         public string mainMenuScene = "MainMenu";
+        public string loadingScene = "Loading";
         public string worldScene = "SaanjhValley";
+        [Min(0f)] public float loadingScreenMinSeconds = 0.6f;
     }
 }

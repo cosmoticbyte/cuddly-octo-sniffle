@@ -15,12 +15,15 @@ namespace SheruBhai.Editor
 {
     public static class AndroidReleaseBuilder
     {
+        // Must stay in the same order as ProjectSettings/EditorBuildSettings.asset
+        // and FoundationSetup.SceneNames; scene 0 is Bootstrap.
         private static readonly string[] BuildScenes =
         {
             "Assets/Game/Scenes/Bootstrap.unity",
             "Assets/Game/Scenes/MainMenu.unity",
-            "Assets/Game/Scenes/SaanjhValley.unity",
-            "Assets/Game/Scenes/TestArea.unity"
+            "Assets/Game/Scenes/Loading.unity",
+            "Assets/Game/Scenes/TestArea.unity",
+            "Assets/Game/Scenes/SaanjhValley.unity"
         };
 
         [MenuItem("Sheru Bhai/Android/Pre-Release Project Audit")]

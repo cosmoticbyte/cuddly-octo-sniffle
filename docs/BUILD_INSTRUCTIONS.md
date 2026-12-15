@@ -28,8 +28,8 @@
    - Unity Menu: **Sheru Bhai → Android → Pre-Release Project Audit**
    - Confirms build scenes, 3 quality tiers, Android package ID, `SaanjhValley` world, shops, 6+ missions, life settings, and branding icons.
 2. **Test Runner (`Window → General → Test Runner`):**
-   - Click **EditMode → Run All** (`FoundationTests`, `PlayerStateTests`, `WorldDefinitionTests`, `MotorcycleStateTests`, `NpcAndLifeSimulationTests`, `MissionEconomyProgressionTests`, `SaveInventorySettingsTests`, `Phase8OptimizationReleaseTests`).
-   - Click **PlayMode → Run All** (`FoundationPlayTests`, `PlayerControllerTests`, `WorldRouteTests`, `MotorcyclePlayTests`, `NpcLifeSimulationPlayTests`, `Phase6MissionsPlayTests`, `Phase7UiInventorySavePlayTests`, `Phase8ReleasePlayTests`).
+   - Click **EditMode → Run All** (`FoundationTests`, `PlayerStateTests`, `WorldDefinitionTests`, `MotorcycleStateTests`, `NpcAndLifeSimulationTests`, `MissionEconomyProgressionTests`, `SaveInventorySettingsTests`, `Phase8OptimizationReleaseTests`, `Phase1FoundationTests`).
+   - Click **PlayMode → Run All** (`FoundationPlayTests`, `Phase1FoundationPlayTests`, `PlayerControllerTests`, `WorldRouteTests`, `MotorcyclePlayTests`, `NpcLifeSimulationPlayTests`, `Phase6MissionsPlayTests`, `Phase7UiInventorySavePlayTests`, `Phase8ReleasePlayTests`).
 3. **Bake Native Terrain & Occlusion Culling (Recommended before release builds):**
    - Open `Assets/Game/Scenes/SaanjhValley.unity`.
    - Run **World → Materialize Saanjh Valley in Scene** and **World → Bake Occlusion Culling** (`Assets/Game/Editor/WorldSceneTools.cs`), then save the scene.

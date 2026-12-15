@@ -87,7 +87,7 @@ class MissionsEconomyAssets(unittest.TestCase):
         econ = (ROOT / 'Assets/Game/Scripts/Economy/EconomyManager.cs').read_text()
         self.assertIn('\\u20B9', econ)
         self.assertIn('CalculateReward', econ)
-        mm = (ROOT / 'Assets/Game/Scripts/Mission/MissionManager.cs').read_text()
+        mm = (ROOT / 'Assets/Game/Scripts/Missions/MissionManager.cs').read_text()
         self.assertIn('rewardPaid', mm)
         self.assertIn('TryCompleteObjective', mm)
 

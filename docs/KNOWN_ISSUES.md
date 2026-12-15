@@ -60,3 +60,18 @@ Static inspection only (no Unity/Android in sandbox). All 7 validator suites pas
 - No duplicate class names across the 93 files; namespaces group cleanly (`SheruBhai.Core`, `.Player`, `.CameraSystem`, `.Interaction`, `.Vehicle`, `.World`, `.NPC`, `.Mission`, `.Economy`, `.Inventory`, `.SaveSystem`, `.UI`, `.Audio`, `.Editor`, `.Tests`).
 - Folder structure matches the documented architecture; only `Assets/Game/ScriptableObjects/` holds a single tuning asset (`PlayerControllerSettings.asset`) while most data lives under `Resources/` — acceptable, just note for new assets.
 - Legacy single-item `ShopInteractable` is still used for world stalls (tea/water/rice) alongside `ShopCatalogInteractable` — intentional two paths, consider unifying in a later cleanup.
+
+---
+
+## 4. Phase 1 foundation pass — open items (2026-12-15)
+
+Static validators pass (101 C# files, 54 serialized files, 1304 checks; 7 suites OK). Nothing below has been verified in Unity.
+
+- **Unity import/compile not run.** The new `GameBootstrap`, `GameStateController`, `Localization`, `LanguagePanel`, `CreditsPanel`, `LoadingScreen`, rewritten `UIManager`/`GameManager` and `FoundationSetup` changes pass tree-sitter parsing and cross-reference checks only. Confirm 0 compile errors on import.
+- **Unity version of `UIManager.cs`** was authored without the Editor; verify `LogoRect`/`BuildLogoTexture` rendering, the 760×640 menu card fit on 16:9 / 19.5:9 / 20:9 / 16:10, and that button captions do not overflow at larger font sizes.
+- **`SceneManagerController` Loading staging** uses `LoadSceneAsync` with `allowSceneActivation = false`; verify on device that loading `SaanjhValley` (runtime-built Terrain/NavMesh/NPCs) never stalls at 0.9 progress, that `loadingScreenMinSeconds` (0.6 s) feels right, and that `IsLoading` stays true until activation. `FoundationSettings.loadingScene` must keep matching `Assets/Game/Scenes/Loading.unity`.
+- **`FoundationSetup` no longer auto-applies configuration.** On first import in Unity, the committed `Mobile*.asset` files may still be reserialized by URP; run **Sheru Bhai → Foundation → Validate Foundation** and only run **Apply Project Configuration** if the audit reports missing/outdated assets (it rewrites the three URP pipeline assets and the five-scene build list).
+- **`CheckConfiguration()` adds a warning log** when something is missing; it is read-only and runs once per Editor session (`SessionState`).
+- **Text-only localisation.** The `Language` button switches English / Roman-Hindi menu strings stored in `Localization.cs`; there is no Devanagari font yet and gameplay/HUD strings remain English. Full Hindi follows `docs/DEVELOPMENT_ROADMAP.md` Phase 11.
+- **`TestArea.unity`/`SaanjhValley.unity` direct Play** still self-bootstrap through `GameManager.EnsureBootstrap`; if `Loading.unity` is entered directly, `LoadingScreen.Start` calls `BootInitial()` to continue to the main menu — verify in the Editor.
+- **`validate_foundation.py` cross-reference check** is heuristic (regex over test calls `game.<Service>.<Method>()`); it cannot replace the C# compiler.

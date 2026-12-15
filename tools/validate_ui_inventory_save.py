@@ -13,6 +13,21 @@ class UiInventorySaveChecks(unittest.TestCase):
                       '"Resume"', '"Save Game"', '"Load Save"', '"Main Menu"'):
             self.assertIn(label, ui)
         self.assertIn('ApplySafeArea', ui)
+        # Phase 1 main menu: dedicated New Game, Language and Credits entries plus the Sheru Bhai logo.
+        for symbol in ('"New Game"', '"Language"', '"Credits"', 'LanguagePanel', 'CreditsPanel', 'BuildLogoTexture', 'LogoSprite'):
+            self.assertIn(symbol, ui)
+
+    def test_phase1_language_credits_and_loading_presenters_exist(self):
+        lang = (ROOT / 'Assets/Game/Scripts/UI/LanguagePanel.cs').read_text()
+        credits = (ROOT / 'Assets/Game/Scripts/UI/CreditsPanel.cs').read_text()
+        loading = (ROOT / 'Assets/Game/Scripts/UI/LoadingScreen.cs').read_text()
+        loc = (ROOT / 'Assets/Game/Scripts/Core/Localization.cs').read_text()
+        self.assertIn('EnglishButton', lang)
+        self.assertIn('HindiButton', lang)
+        self.assertIn('BodyText', credits)
+        self.assertIn('CloseButton', credits)
+        self.assertIn('progressFill', loading)
+        self.assertIn('GameLanguage.Hindi', loc)
 
     def test_hud_has_minimap_inventory_missions_pause_money_objective_and_time(self):
         hud = (ROOT / 'Assets/Game/Scripts/UI/MobileHud.cs').read_text()

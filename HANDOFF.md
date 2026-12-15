@@ -7,6 +7,8 @@
 
 The repository contains a complete Unity 6 (6000.0.32f1) source/asset implementation of **Phases 1–8**: URP foundation, third-person player + mobile touch controls, the Saanjh Valley open world (Peepalgaon village + Saanjh Bazaar), the drivable **Raahi 125** motorcycle, 5 scheduled NavMesh NPCs with dialogue and shops, 6 ScriptableObject missions with ₹ economy/progression, 12-slot inventory, Main Menu/Pause/HUD/Mini-Map/Settings UI, checksummed save/load, performance optimizations, and Android release tooling. All 7 static validation suites pass. **No Unity compilation, PlayMode/EditMode Test Runner run, APK/AAB build, or physical-device profiling has been executed** — this sandbox has no Unity Editor, Android SDK/NDK, adb, or Java.
 
+**Phase 1 foundation complete (2026-12-15):** see `docs/PHASE_1_FOUNDATION.md` — added `GameBootstrap`, `GameStateController`, `Loading` scene + `LoadingScreen`, `Localization` (English/Roman-Hindi), `LanguagePanel`, `CreditsPanel`; main menu now has logo + Play/Continue/New Game/Settings/Language/Credits/About/Exit; folder structure adapted (`Input/`, `Vehicles/`, `Missions/`); `FoundationSetup` no longer auto-overwrites config; build scene order aligned (`Bootstrap, MainMenu, Loading, TestArea, SaanjhValley`). Static validators pass; Unity compile/Test Runner/device gates still NOT RUN.
+
 **Phase 0 audit complete (2026-12-15):** full repository audit and planning documents now exist — `docs/GAME_DESIGN_DOCUMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DEVELOPMENT_ROADMAP.md`, updated `docs/ASSET_LICENSES.md`, `docs/KNOWN_ISSUES.md` (§3 audit findings), `CHANGELOG.md`, `HANDOFF.md`. No gameplay code was changed in Phase 0. Key audit findings: (a) `FoundationSetup.Configure()` auto-runs on Editor load and would overwrite Phase 8 settings (incl. dropping `MobileHighURP`) — fix before opening in Unity; (b) shop/item id mismatches (`masala_biscuits`, `road_water`, `spare_bulb`, `workshop_chai` missing from `ItemCatalog`); (c) `PlayerInventory` doesn't enforce the 12-slot limit; (d) stale in-world strings (“later phase” notices); (e) scene-order mismatch in `AndroidReleaseBuilder.BuildScenes`; (f) `AudioManager.PlayMusic`/`PlayEffect` unused; (g) no Hindi localisation, home ownership, fuel/repair, or rain yet.
 
 **Branch:** `arena/231a51c0-cuddly-octo-sniffle` (branched from `main` @ `392ebaf`, working branch — never commit straight to `main`).
@@ -25,7 +27,7 @@ At the start of this session the user asked to "delete all files" and the previo
 | Packages | URP 17.0.3, Input System 1.11.2, uGUI 2.0.0, Test Framework 1.4.5 + engine modules (`Packages/manifest.json`) |
 | Input | Unity Input System only (`activeInputHandler: 1`) |
 | Android | `com.sherubhai.game`, ARM64, IL2CPP, API 26–34, landscape-only, optimized frame pacing, 0 unnecessary permissions |
-| Scenes (build order) | `Bootstrap` → `MainMenu` → `TestArea` → `SaanjhValley` |
+| Scenes (build order) | `Bootstrap` → `MainMenu` → `Loading` → `TestArea` → `SaanjhValley` |
 | World | Fictional **Saanjh Valley**: Peepalgaon village → north road → Saanjh Bazaar, 320×320 m Terrain, 18 sites |
 | Language | Hindi/Roman-Hindi naming and English/Hindi-flavoured content strings (no full localisation system yet) |
 | Mode | Offline single-player |
@@ -34,9 +36,9 @@ At the start of this session the user asked to "delete all files" and the previo
 
 | Area | Location | Count / notes |
 |---|---|---|
-| Runtime C# | `Assets/Game/Scripts/{Audio,Camera,Core,Economy,Interaction,Inventory,Mission,NPC,Player,SaveSystem,UI,Vehicle,World}` | 74 scripts, assembly `SheruBhai.Runtime` |
+| Runtime C# | `Assets/Game/Scripts/{Audio,Camera,Core,Economy,Input,Interaction,Inventory,Missions,NPC,Player,SaveSystem,UI,Vehicles,World}` | 80 scripts, assembly `SheruBhai.Runtime` |
 | Editor C# | `Assets/Game/Editor/` | 3 scripts (`FoundationSetup`, `WorldSceneTools`, `AndroidReleaseBuilder`), assembly `SheruBhai.Editor` |
-| Tests | `Assets/Game/Tests/{EditMode,PlayMode}/` | 16 files (8 EditMode + 8 PlayMode) |
+| Tests | `Assets/Game/Tests/{EditMode,PlayMode}/` | 18 files (9 EditMode + 9 PlayMode) |
 | Prefabs | `Assets/Game/Prefabs/` | 4: `SheruPlayer`, `Raahi125`, `VillageHouse`, `NeemTree` |
 | Content assets | `Assets/Game/Resources/` | 6 missions, 5 NPCs, 2 shops, 1 vehicle, 1 world, 1 player, 2 settings |
 | Art / Audio | `Assets/Game/Art/`, `Assets/Game/Audio/` | 6 procedural world textures, 2 branding PNGs (icon + splash), 1 URP sky shader, 13 materials (12 world + `Resources/FoundationLit.mat`), 2 terrain layers, 5 synthesized WAVs (3 vehicle + 2 environment) |
@@ -44,9 +46,9 @@ At the start of this session the user asked to "delete all files" and the previo
 
 ### Architecture (do not break)
 
-- **Single composition root:** `GameManager` (`Assets/Game/Scripts/Core/GameManager.cs`) is the only MonoBehaviour singleton. It owns 9 plain service instances:
-  `FoundationSettings`, `GameSettings`, `SceneManagerController`, `PlayerManager`, `InputManager`, `AudioManager`, `UIManager`, `SaveManager`, `MissionManager`, `ProgressionManager`, `EconomyManager`, `WorldManager`, `PlayerNeeds`, `PerformanceMonitor`.
-- Runtime bootstraps itself if a scene is opened directly (`RuntimeInitializeOnLoadMethod`); `Bootstrap` loads `MainMenu`, New Game loads `SaanjhValley`.
+- **Single composition root:** `GameManager` (`Assets/Game/Scripts/Core/GameManager.cs`) is the only MonoBehaviour singleton. It owns 15 plain service instances:
+  `FoundationSettings`, `GameSettings`, `SceneManagerController`, `GameStateController`, `PlayerManager`, `InputManager`, `AudioManager`, `UIManager`, `SaveManager`, `MissionManager`, `ProgressionManager`, `EconomyManager`, `WorldManager`, `PlayerNeeds`, `PerformanceMonitor`.
+- **Boot flow (Phase 1):** `Bootstrap.unity` contains `GameBootstrap`, which ensures the `GameManager` root and calls `BootInitial()`; every transition goes through `SceneManagerController` and is staged via the `Loading` scene (`LoadingScreen` reads `Scenes.Progress`/`TargetScene`); state machine (`MainMenu/Playing/Paused/Loading`) lives in `GameStateController`. New Game/Continue load `SaanjhValley`; `ReturnToMenu` loads `MainMenu`. Runtime also self-bootstraps (`RuntimeInitializeOnLoadMethod`) when a scene is opened directly.
 - `WorldBootstrap` builds the Terrain/colliders/roads/buildings/trees at runtime when no materialized content is in the scene, then builds a runtime NavMesh (`WorldNavMesh`) and spawns NPCs.
 - Input flows: touch/desktop → `InputManager` → gameplay components; `InputFrameEnd` clears transient input at `LateUpdate` order 1000.
 - All UI is built in code inside one safe-area Canvas owned by `UIManager`; no UI prefabs, one `EventSystem`, one `Main Camera`/`AudioListener`.
@@ -86,8 +88,8 @@ for s in validate_foundation validate_world_assets validate_vehicle_assets \
 done
 ```
 
-**Last run — 2026-12-15 — all PASS:**
-`validate_foundation`: 93 C# files parsed, 53 serialized files checked, 1143 checks; world (6 tests), vehicle (5), NPC/life (5), missions/economy (4), UI/inventory/save (5), Android release (4) all OK.
+**Last run — 2026-12-15 (after Phase 1) — all PASS:**
+`validate_foundation`: 101 C# files parsed, 54 serialized files checked, 1302 checks; world (6 tests), vehicle (5), NPC/life (5), missions/economy (4), UI/inventory/save (6), Android release (4) all OK.
 These are **source/asset static checks only** — they do not compile C# or run gameplay.
 
 **External gates still owed (cannot run here):** open in Unity 6000.0.32f1 and get 0 console errors; run EditMode + PlayMode Test Runner; `Sheru Bhai → Android → Build Testing APK`; install on ARM64 Android 8+ device and check controls, save/continue after force-close, `PerformanceMonitor.Summary()` against the 30 FPS target; bake terrain/occlusion via `Sheru Bhai → World → Materialize Terrain and World Scene` + `Bake Native Occlusion`. See `docs/BUILD_INSTRUCTIONS.md`.
@@ -96,14 +98,15 @@ These are **source/asset static checks only** — they do not compile C# or run 
 
 | Need | File |
 |---|---|
-| Composition root / service wiring | `Assets/Game/Scripts/Core/GameManager.cs` |
+| Composition root / service wiring | `Assets/Game/Scripts/Core/GameManager.cs` (+ `GameBootstrap.cs`, `GameStateController.cs`, `SceneManagerController.cs`) |
 | Player movement & camera | `Assets/Game/Scripts/Player/PlayerMotor.cs`, `Camera/ThirdPersonCamera.cs`, `UI/TouchControlSurface.cs` |
 | World generation | `Assets/Game/Scripts/World/WorldBootstrap.cs`, `WorldDefinition.cs`, `Resources/World/SaanjhValley.asset` |
-| Motorcycle | `Assets/Game/Scripts/Vehicle/MotorcycleController.cs`, `MotorcycleState.cs` |
+| Motorcycle | `Assets/Game/Scripts/Vehicles/MotorcycleController.cs`, `MotorcycleState.cs` |
 | NPCs / shops / dialogue | `Assets/Game/Scripts/NPC/`, `Interaction/`, `UI/DialoguePanel.cs`, `UI/ShopPanel.cs` |
-| Missions / economy | `Assets/Game/Scripts/Mission/`, `Economy/`, `Resources/Missions/*.asset` |
+| Missions / economy | `Assets/Game/Scripts/Missions/`, `Economy/`, `Resources/Missions/*.asset` |
 | Save/load | `Assets/Game/Scripts/SaveSystem/SaveManager.cs` |
-| UI | `Assets/Game/Scripts/UI/UIManager.cs` + panels |
+| UI | `Assets/Game/Scripts/UI/UIManager.cs` + panels (`LanguagePanel`, `CreditsPanel`, `LoadingScreen`) |
+| Phase 1 foundation log | `docs/PHASE_1_FOUNDATION.md` |
 | Editor setup/tools | `Assets/Game/Editor/FoundationSetup.cs`, `WorldSceneTools.cs`, `AndroidReleaseBuilder.cs` |
 | Game design (Phase 0) | `docs/GAME_DESIGN_DOCUMENT.md` |
 | Technical architecture (Phase 0) | `docs/TECHNICAL_ARCHITECTURE.md` |
@@ -123,8 +126,8 @@ These are **source/asset static checks only** — they do not compile C# or run 
 
 ## 6. Suggested next steps (in order) — aligned with `docs/DEVELOPMENT_ROADMAP.md`
 
-1. **Phase 9 — Correctness & consistency fixes (code-only, can be done now):** stop `FoundationSetup` auto-overwriting Phase 8 settings; align `AndroidReleaseBuilder.BuildScenes` with `EditorBuildSettings`; fix shop/item id parity; enforce 12 distinct slots; update stale “later phase” notices; wire `AudioManager.PlayEffect` to real events; fix stale README lines.
-2. **External Phase 1 gate (human, Unity machine):** import in Unity 6000.0.32f1, compile, run Validate Foundation + Test Runner, materialize world + bake occlusion, build testing APK, install on device, capture `PerformanceMonitor.Summary()` and save/continue evidence.
+1. **Phase 9 — Remaining correctness & consistency fixes (code-only, can be done now):** shop/item id parity; enforce 12 distinct slots; update stale “later phase” notices; wire `AudioManager.PlayEffect` to real events; fix stale README lines. (Done in Phase 1: `FoundationSetup` auto-overwrite removed, `AndroidReleaseBuilder.BuildScenes` aligned, 5-scene build order, main menu expanded.)
+2. **External Unity gate (human, Unity machine):** import in Unity 6000.0.32f1, compile, run **Validate Foundation** + EditMode/PlayMode Test Runner (now including `Phase1FoundationTests` / `Phase1FoundationPlayTests`), materialize world + bake occlusion, build testing APK, install on device, capture `PerformanceMonitor.Summary()` and save/continue evidence.
 3. **Phase 10 — Home ownership & living-world persistence:** `HousingManager` service, purchasable homes, save v2 migration, door/pickup persistence.
 4. **Phase 11 — Hindi + English localisation:** `LocalizationService` + `en/hi` tables, Settings language row, bundled OFL Devanagari font (replacing `LegacyRuntime.ttf` `₹` dependency).
 5. **Phase 12 — Living world polish:** rain weather, fuel, garage repairs, hunger/thirst gameplay consequences.

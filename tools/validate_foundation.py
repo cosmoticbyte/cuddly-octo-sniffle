@@ -68,7 +68,7 @@ for path in assets:
         check(guid in guids or guid in external_guids, f'Unresolved GUID {guid} in {path}')
 
 build = unity_yaml(ROOT/'ProjectSettings/EditorBuildSettings.asset')[0]['EditorBuildSettings']
-check([Path(x['path']).stem for x in build['m_Scenes']] == ['Bootstrap','MainMenu','TestArea','SaanjhValley'], 'Wrong scene order')
+check([Path(x['path']).stem for x in build['m_Scenes']] == ['Bootstrap','MainMenu','Loading','TestArea','SaanjhValley'], 'Wrong scene order')
 for scene in build['m_Scenes']:
     check(scene['enabled'] == 1 and (ROOT/scene['path']).exists(), 'Disabled/missing scene')
 settings = unity_yaml(ROOT/'ProjectSettings/ProjectSettings.asset')[0]['PlayerSettings']
@@ -87,7 +87,21 @@ if prefab.exists():
         meta = yaml.safe_load((ROOT/'Assets/Game/Scripts'/Path(path + '.meta')).read_text())
         check(text.count(meta['guid']) == 1, 'Player prefab component missing/duplicated: ' + path)
     check('m_Height: 1.9' in text and 'm_MinMoveDistance: 0' in text, 'Player collider geometry mismatch')
-check('DefaultExecutionOrder(1000)' in (ROOT/'Assets/Game/Scripts/Core/InputFrameEnd.cs').read_text(), 'Transient input must survive camera LateUpdate')
+check('DefaultExecutionOrder(1000)' in (ROOT/'Assets/Game/Scripts/Input/InputFrameEnd.cs').read_text(), 'Transient input must survive camera LateUpdate')
+# Phase 1 foundation: Bootstrap/GameBootstrap entry, Loading scene presenter, state controller, localization.
+for name in ['GameBootstrap','GameStateController','SceneManagerController','Localization']:
+    check(sum(bool(re.search(r'\bclass ' + name + r'\b', p.read_text())) for p in scripts) == 1, f'Phase 1 foundation class missing/duplicated: {name}')
+bootstrap_text = (ROOT/'Assets/Game/Scenes/Bootstrap.unity').read_text()
+game_bootstrap_guid = yaml.safe_load((ROOT/'Assets/Game/Scripts/Core/GameBootstrap.cs.meta').read_text())['guid']
+check(game_bootstrap_guid in bootstrap_text, 'Bootstrap scene must reference the GameBootstrap component')
+loading_text = (ROOT/'Assets/Game/Scenes/Loading.unity').read_text()
+loading_guid = yaml.safe_load((ROOT/'Assets/Game/Scripts/UI/LoadingScreen.cs.meta').read_text())['guid']
+check(loading_guid in loading_text, 'Loading scene must reference the LoadingScreen component')
+check('loadingScene: Loading' in (ROOT/'Assets/Game/Resources/FoundationSettings.asset').read_text(), 'FoundationSettings must name the Loading scene')
+setup_text = (ROOT/'Assets/Game/Editor/FoundationSetup.cs').read_text()
+check('EditorApplication.delayCall += ReportConfigurationOnce' in setup_text and 'Configure();\n            SessionState' not in setup_text, 'FoundationSetup must not auto-apply configuration on Editor load')
+builder_text = (ROOT/'Assets/Game/Editor/AndroidReleaseBuilder.cs').read_text()
+check('Assets/Game/Scenes/Loading.unity' in builder_text and builder_text.index('Assets/Game/Scenes/TestArea.unity') < builder_text.index('Assets/Game/Scenes/SaanjhValley.unity'), 'AndroidReleaseBuilder build scene order drift')
 world = unity_yaml(ROOT/'Assets/Game/Resources/World/SaanjhValley.asset')[0]['MonoBehaviour']
 check(len(world['sites']) >= 16, 'World landmarks missing')
 check(len({site['id'] for site in world['sites']}) == len(world['sites']), 'Duplicate landmark IDs')
@@ -102,8 +116,8 @@ check(bike_prefab.exists(), 'Missing integrated motorcycle prefab')
 if bike_prefab.exists():
     btext = bike_prefab.read_text()
     check('Rigidbody:' in btext and 'BoxCollider:' in btext and 'm_CollisionDetection: 2' in btext, 'Motorcycle Rigidbody/BoxCollider physics config mismatch')
-    for path in ['Vehicle/MotorcycleController.cs', 'Vehicle/MotorcycleInteractable.cs',
-                 'Vehicle/MotorcycleVisuals.cs', 'Vehicle/MotorcycleAudio.cs']:
+    for path in ['Vehicles/MotorcycleController.cs', 'Vehicles/MotorcycleInteractable.cs',
+                 'Vehicles/MotorcycleVisuals.cs', 'Vehicles/MotorcycleAudio.cs']:
         meta = yaml.safe_load((ROOT/'Assets/Game/Scripts'/Path(path + '.meta')).read_text())
         check(btext.count(meta['guid']) == 1, 'Motorcycle prefab component missing/duplicated: ' + path)
 bike_asset = ROOT/'Assets/Game/Resources/Vehicles/Raahi125.asset'
@@ -126,6 +140,35 @@ required = ['GameManager','SceneManagerController','PlayerManager','InputManager
 for name in required:
     check(sum(bool(re.search(r'\bclass '+name+r'\b', p.read_text())) for p in scripts) == 1, f'Manager missing/duplicated: {name}')
 check(sum('public static GameManager Instance' in p.read_text() for p in scripts) == 1, 'Composition root singleton missing')
+
+# Phase 1 C# cross-reference sanity (tree-sitter only, not a compiler): catch obvious
+# breakages such as calling a method that no longer exists on a repository type.
+declared_methods = {}
+for path in scripts:
+    src = path.read_text()
+    methods = set(re.findall(r'\b(?:public|private|protected|internal)\s+(?:static\s+|sealed\s+|override\s+|virtual\s+)*[\w<>\[\],.?\s]+?\s+(\w+)\s*\(', src))
+    methods.update(re.findall(r'\b(?:public|private|protected|internal)\s+(\w+)\s*\(', src))
+    declared_methods[path.stem] = methods
+for path in scripts:
+    stem = path.stem
+    if not stem.endswith('Tests'):
+        continue
+    text = path.read_text()
+    for match in re.finditer(r'\b(?:game|GameManager\.Instance)\.([A-Z]\w*)\.(\w+)\s*\(', text):
+        member, method = match.groups()
+        if method in ('ToString', 'GetHashCode', 'Equals', 'GetType'):
+            continue
+        owner = {'UI': 'UIManager', 'Scenes': 'SceneManagerController', 'States': 'GameStateController',
+                 'Saves': 'SaveManager', 'Missions': 'MissionManager', 'Players': 'PlayerManager',
+                 'Progression': 'ProgressionManager', 'Economy': 'EconomyManager', 'World': 'WorldManager',
+                 'Needs': 'PlayerNeeds', 'Input': 'InputManager', 'Audio': 'AudioManager',
+                 'UserSettings': 'GameSettings', 'Settings': 'FoundationSettings'}.get(member, member)
+        if owner in declared_methods:
+            check(method in declared_methods[owner], f'Test calls unknown method {member}.{method}() in {path.relative_to(ROOT)}')
+
+# EditMode Phase1FoundationTests drive Load() through IEnumerator.MoveNext() so iterator bodies run
+# synchronously; the signature must stay a plain IEnumerator (not a Unity Coroutine).
+check('public IEnumerator Load(string sceneName, Action completed = null)' in (ROOT/'Assets/Game/Scripts/Core/SceneManagerController.cs').read_text(), 'SceneManagerController.Load signature drifted')
 print(f'{len(scripts)} C# files parsed; {len(assets)} serialized files checked; {checks} source/asset checks.')
 if errors:
     raise SystemExit('\n'.join(errors))

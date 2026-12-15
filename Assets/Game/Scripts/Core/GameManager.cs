@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 
 namespace SheruBhai.Core
 {
-    public enum GameState { MainMenu, Playing, Paused }
+    public enum GameState { MainMenu, Playing, Paused, Loading }
 
     [DefaultExecutionOrder(-1000)]
     public sealed class GameManager : MonoBehaviour
@@ -22,11 +22,12 @@ namespace SheruBhai.Core
         // The only global entry point. Services receive explicit dependencies.
         public static GameManager Instance { get; private set; }
         public bool IsInitialized { get; private set; }
-        public GameState State { get; private set; }
+        public GameState State => States.State;
         public event Action<GameState> StateChanged;
         public FoundationSettings Settings { get; private set; }
         public GameSettings UserSettings { get; private set; }
         public SceneManagerController Scenes { get; private set; }
+        public GameStateController States { get; private set; }
         public PlayerManager Players { get; private set; }
         public InputManager Input { get; private set; }
         public AudioManager Audio { get; private set; }
@@ -62,7 +63,7 @@ namespace SheruBhai.Core
                 QualitySettings.vSyncCount = 0;
                 Application.targetFrameRate = Settings.targetFrameRate;
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
-                Scenes = new SceneManagerController();
+                Scenes = new SceneManagerController(Settings);
                 Players = new PlayerManager();
                 Players.Changed += OnPlayerRegistered;
                 Input = new InputManager();
@@ -79,11 +80,14 @@ namespace SheruBhai.Core
                 UserSettings = new GameSettings();
                 UserSettings.Load(Settings.masterVolume);
                 UserSettings.ApplyAll(Audio, Input);
+                States = new GameStateController(Input, Audio);
+                States.Changed += state => StateChanged?.Invoke(state);
                 UI = new UIManager(this, transform);
                 IsInitialized = true;
                 SceneManager.sceneLoaded += OnSceneLoaded;
-                SetState(IsPlayableScene(SceneManager.GetActiveScene().name) ? GameState.Playing : GameState.MainMenu);
-                hasSession = State == GameState.Playing;
+                string activeScene = SceneManager.GetActiveScene().name;
+                hasSession = IsPlayableScene(activeScene);
+                States.Set(hasSession ? GameState.Playing : GameState.MainMenu);
                 Debug.Log("[Sheru Bhai] All foundation systems initialized.");
             }
             catch (Exception exception)
@@ -94,22 +98,27 @@ namespace SheruBhai.Core
             }
         }
 
-        private void Start()
+        // Called by GameBootstrap when the Bootstrap scene becomes active.
+        public void BootInitial()
         {
-            if (!IsInitialized) return;
-            if (SceneManager.GetActiveScene().name == "Bootstrap")
-                StartCoroutine(Scenes.Load(Settings.mainMenuScene));
+            if (!IsInitialized || Scenes.IsLoading) return;
+            StartCoroutine(Scenes.Load(Settings.mainMenuScene));
         }
 
         private bool IsPlayableScene(string scene) => scene == Settings.worldScene || scene == "TestArea";
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == Settings.mainMenuScene) SetState(GameState.MainMenu);
+            if (scene.name == Scenes.LoadingSceneName)
+            {
+                States.Set(GameState.Loading);
+                return;
+            }
+            if (scene.name == Settings.mainMenuScene) States.Set(GameState.MainMenu);
             else if (IsPlayableScene(scene.name))
             {
                 hasSession = true;
-                SetState(GameState.Playing);
+                States.Set(GameState.Playing);
                 UserSettings?.ApplySceneGraphics();
             }
         }
@@ -126,7 +135,7 @@ namespace SheruBhai.Core
         {
             if (!IsInitialized) return;
             Performance?.RecordFrame(Time.unscaledDeltaTime);
-            if (Input.PausePressed)
+            if (Input.PausePressed && !Scenes.IsLoading)
             {
                 if (UI.IsOverlayOpen) UI.CloseOverlays();
                 else TogglePause();
@@ -143,19 +152,12 @@ namespace SheruBhai.Core
             UI.Tick();
         }
 
-        public void SetState(GameState next)
-        {
-            State = next;
-            Time.timeScale = next == GameState.Paused ? 0f : 1f;
-            Input.SetGameplayEnabled(next == GameState.Playing);
-            Audio.SetPaused(next == GameState.Paused);
-            StateChanged?.Invoke(next);
-        }
+        public void SetState(GameState next) => States.Set(next);
 
         public void TogglePause()
         {
-            if (Scenes.IsLoading || State == GameState.MainMenu) return;
-            SetState(State == GameState.Paused ? GameState.Playing : GameState.Paused);
+            if (Scenes.IsLoading || State == GameState.Loading) return;
+            States.TogglePause();
         }
 
         public bool HasSave() => Saves != null && Saves.HasValidSave();
@@ -164,7 +166,7 @@ namespace SheruBhai.Core
 
         public void NewGame(bool clearExistingSave)
         {
-            if (Scenes.IsLoading) return;
+            if (Scenes.IsLoading || State == GameState.Loading) return;
             pendingLoadData = null;
             if (clearExistingSave) Saves.DeleteSave();
             Economy.Restore(Settings.startingMoney, 0, 0);
@@ -179,7 +181,7 @@ namespace SheruBhai.Core
 
         public bool LoadGame()
         {
-            if (Scenes.IsLoading) return false;
+            if (Scenes.IsLoading || State == GameState.Loading) return false;
             if (!Saves.TryLoad(out var data, out var error))
             {
                 UI.ShowMessage("Load failed: " + error);
@@ -192,7 +194,7 @@ namespace SheruBhai.Core
             {
                 pendingLoadData = null;
                 ApplySceneSaveState(data, Players.Current);
-                if (State == GameState.Paused) SetState(GameState.Playing);
+                if (State == GameState.Paused) States.Set(GameState.Playing);
                 UI.ShowMessage(error != null ? error : "Saved progress loaded.");
                 return true;
             }
@@ -324,13 +326,13 @@ namespace SheruBhai.Core
         {
             if (!IsInitialized || focused) return;
             Input.ResetMobile();
-            if (State == GameState.Playing) SetState(GameState.Paused);
+            if (State == GameState.Playing) States.Set(GameState.Paused);
         }
 
         private void OnApplicationPause(bool paused)
         {
             if (!IsInitialized || !paused) return;
-            if (State == GameState.Playing) SetState(GameState.Paused);
+            if (State == GameState.Playing) States.Set(GameState.Paused);
             SaveGame();
         }
 

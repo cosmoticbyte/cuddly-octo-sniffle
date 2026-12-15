@@ -16,13 +16,13 @@ An original Android third-person Indian open-world life simulator, built with **
 
 1. Clone this branch, then Unity Hub → **Add project from disk** → choose the repository root.
 2. Open with the pinned Editor and wait for package resolution and script compilation.
-3. On the first domain load of each Editor session, `FoundationSetup` applies the actual URP/Android/input/physics/quality configuration. Serialized scenes, settings, renderer/pipeline seed assets and stable `.meta` GUIDs are already committed. Unity normalizes missing default fields and reloads package-owned renderer resources on import. Review and commit the resulting native serialization changes after verification.
+3. Configuration is committed and `FoundationSetup` does **not** modify anything automatically on Editor load: it only runs a read-only audit and logs a warning if something is missing (run **Sheru Bhai → Foundation → Apply Project Configuration** explicitly if you want it to re-apply the Low/Medium/High URP, quality, Android, physics and build-scene settings). Serialized scenes, settings, renderer/pipeline assets and stable `.meta` GUIDs are already committed. Unity normalizes missing default fields and reloads package-owned renderer resources on import. Review and commit the resulting native serialization changes after verification.
 4. If asked to restart for the input backend change, restart the Editor. This project uses **Input System only**, not the legacy input manager.
 5. Run **Sheru Bhai → Foundation → Validate Foundation**. If configuration was changed, run **Apply Project Configuration** first. This menu validates foundation assets/build scenes, not gameplay or compilation.
-6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. It loads MainMenu. **New Game** loads SaanjhValley: native Terrain, village spawn, existing player/touch HUD, and the connected town. TestArea remains a separate development scene.
-7. **Pause → Save Progress → Main Menu → Continue Save** exercises persistent wallet, clock, volume and mission-state data. A first-time Continue with no save displays an error rather than inventing progress. Player position, demo inventory, pickups and door state are not yet persisted; Continue respawns in the village. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
+6. Open `Assets/Game/Scenes/Bootstrap.unity` and press **Play**. `GameBootstrap` starts the game, which loads the `Loading` scene and then the Main Menu. The Main Menu offers a procedural Sheru Bhai logo and **Play**, **Continue**, **New Game**, **Settings**, **Language**, **Credits**, **About**, **Exit**; every transition is staged through the `Loading` scene. **New Game** (or **Play** with no save) loads SaanjhValley: native Terrain, village spawn, existing player/touch HUD, and the connected town. TestArea remains a separate development scene.
+7. **Pause → Save Game → Main Menu → Continue** exercises the persistent save (wallet, totals, clock, needs, player/bike pose, inventory, mission state, tracked mission). A first-time Continue with no save displays an error rather than inventing progress. Pickups and door state are not persisted yet. Escape also pauses/resumes on desktop; touch/click menu buttons work through Input System UI.
 
-MainMenu/TestArea/SaanjhValley can also be entered directly: the runtime bootstrap installs the same composition root if missing. Avoid adding additional UI EventSystems or manager prefabs; foundation UI owns one persistent EventSystem. Only GameManager is a MonoBehaviour singleton; the other nine managers are owned service instances.
+Loading/MainMenu/TestArea/SaanjhValley can also be entered directly: the runtime bootstrap installs the same composition root if missing. Avoid adding additional UI EventSystems or manager prefabs; foundation UI owns one persistent EventSystem. Only GameManager is a MonoBehaviour singleton; the other services (including `GameStateController`) are owned plain instances.
 
 If Console reports compile/import errors, stop and retain the complete logs. Unity is **not installed in the coding sandbox**, so a successful Editor import is still a mandatory external validation gate. No Unity compilation, Play Mode, APK launch or device FPS result has been claimed.
 
@@ -94,6 +94,10 @@ Day/night uses the existing saved clock, one directional sun/moon approximation,
 
 Materials use original rough albedo textures; architecture/vegetation remains procedural placeholder art requiring visual review. Terrain GPU instancing, house/tree LOD, shared/instancing-enabled materials, native static flags and ETC2 texture import settings are implemented. Sustained 30 FPS, occlusion benefit and final realistic art quality are not verified. Full world/inventory/property/vehicle persistence is still later-phase work.
 
+## Phase 1 foundation pass (2026-12-15)
+
+The existing Unity project was audited against the foundation checklist instead of being recreated. Added: `GameBootstrap` (Bootstrap scene entry), `GameStateController` (`MainMenu / Playing / Paused / Loading`), the `Loading` scene with `LoadingScreen` and Loading-staged transitions in `SceneManagerController`, `Localization` (English + Roman-Hindi menu strings), `LanguagePanel` and `CreditsPanel`, and a main menu with a procedural Sheru Bhai logo plus **Play, Continue, New Game, Settings, Language, Credits, About, Exit**. See [Phase 1 Foundation](docs/PHASE_1_FOUNDATION.md).
+
 ## Folder architecture
 
 ```text
@@ -103,12 +107,13 @@ Assets/
     Audio/
     Animations/
     Prefabs/{Player,Vehicles,NPCs,Environment,UI}/
-    Scenes/                         Bootstrap, MainMenu, TestArea, SaanjhValley
+    Scenes/                         Bootstrap, MainMenu, Loading, TestArea, SaanjhValley
     Scripts/
-      Core/                         composition, input, scenes, preview/config
+      Core/                         composition, state machine, scenes, localization, preview/config
+      Input/                        InputManager, InputFrameEnd
       Player/                       actor registration and teleport boundary
-      Vehicle/  Camera/  World/  NPC/
-      Mission/  Economy/  Inventory/  Interaction/
+      Vehicles/  Camera/  World/  NPC/
+      Missions/  Economy/  Inventory/  Interaction/
       SaveSystem/  UI/  Audio/
     ScriptableObjects/              authored game data (future content)
     Settings/                       URP pipeline and renderer
@@ -158,7 +163,7 @@ Batch build on a licensed machine (adjust the Editor path):
   -executeMethod SheruBhai.Editor.FoundationSetup.BuildAndroid -logFile Builds-Android.log
 ```
 
-The game requests **30 FPS**. The mobile pipeline disables HDR, extra per-pixel lights, opaque/depth copies and post effects; it uses SRP batching, 2x MSAA and one directional shadow cascade. Low/Medium have separate pipeline assets: 0.8/0.9 render scale, 20/35 m shadow distance and 0.7/1.0 LOD bias; actual sustained device performance remains unmeasured. Physics uses 50 Hz fixed updates and a 0.1 s catch-up limit. Do not lower physics frequency blindly when the motorcycle is introduced.
+The game requests **30 FPS**. The mobile pipeline disables HDR, extra per-pixel lights, opaque/depth copies and post effects; it uses SRP batching, 2x MSAA and one directional shadow cascade. Low/Medium/High each have a separate pipeline asset: 0.75/0.9/1.0 render scale, 18/35/50 m shadow distance and 0.65/1.0/1.25 LOD bias; actual sustained device performance remains unmeasured. Physics uses 50 Hz fixed updates and a 0.0667 s catch-up limit. Do not lower physics frequency blindly; the motorcycle depends on it.
 
 ## Tests
 

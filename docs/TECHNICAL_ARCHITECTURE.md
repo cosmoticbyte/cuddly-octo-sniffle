@@ -49,18 +49,19 @@ Single MonoBehaviour singleton: `SheruBhai.Core.GameManager` (`[DefaultExecution
 | `Needs` | `PlayerNeeds` | Energy/Hunger/Thirst simulation, sleep/consume, speed multiplier |
 | `Performance` | `PerformanceMonitor` | Rolling average/min FPS and frame time summary |
 
-`GameManager` lifecycle: `Awake` builds all services in a try/catch → `Start` loads `MainMenu` if the active scene is `Bootstrap` → `OnSceneLoaded` sets state (`MainMenu` / `Playing` for `worldScene` or `TestArea`) → `Update` records frame, handles pause input, ticks clock/needs/missions while `Playing`, ticks UI → `OnApplicationPause/Focus/Quit` pause + save. `SetState` drives `Time.timeScale`, `Input.SetGameplayEnabled`, `Audio.SetPaused` and `StateChanged`.
+`GameManager` lifecycle: `Awake` builds all services in a try/catch → `GameBootstrap.Start` (Bootstrap scene) calls `BootInitial()`, which loads `MainMenu` through `SceneManagerController` (staged via the `Loading` scene) → `OnSceneLoaded` sets state (`Loading` for the Loading scene, `MainMenu`, `Playing` for `worldScene` or `TestArea`) → `Update` records frame, handles pause input, ticks clock/needs/missions while `Playing`, ticks UI → `OnApplicationPause/Focus/Quit` pause + save. `GameStateController` (`States`) owns the `MainMenu / Playing / Paused / Loading` state machine and pause toggling; `SetState` delegates to it and drives `Time.timeScale`, `Input.SetGameplayEnabled`, `Audio.SetPaused` and `StateChanged`.
 
 ### Scene composition (runtime-built by design)
 
 | Scene | Root | What it does |
 |---|---|---|
-| `Bootstrap.unity` | `GameManager` (`Sheru Bhai Systems`) | Starts services, loads `MainMenu` |
+| `Bootstrap.unity` | `GameBootstrap` | Ensures the persistent `GameManager` root and calls `BootInitial()` → `Loading` → `MainMenu` |
+| `Loading.unity` | `LoadingScreen` | Display-only loading canvas (progress bar, status, tips) reading `GameManager.Instance.Scenes.Progress` / `TargetScene`; no EventSystem |
 | `MainMenu.unity` | `FoundationPreview (buildTestArea=0)` | Creates fallback `Main Camera` + `AudioListener` for the menu backdrop; `UIManager` overlays menus |
 | `TestArea.unity` | `FoundationPreview (buildTestArea=1)` | Builds a 40×40 m practice yard (`PlayerTestYard`: ramp, steps, walls, door, sample dialogue/shop/pickup/tutorial mission, bike) + player |
 | `SaanjhValley.unity` | `WorldBootstrap` (`definition = SaanjhValley.asset`, `content = null`) | Calls `WorldBootstrap.Awake` → builds Terrain, roads, prefab houses, 18 sites, props, farms, vegetation, lights; builds runtime NavMesh; spawns 5 NPCs; adds `MissionMarkerHost`, `Main Camera`+`AudioListener`, `WorldEnvironment`; spawns player prefab at `definition.spawn` |
 
-`WorldBootstrap.Build()` is idempotent and skips rebuilding if `content` is already assigned (i.e., after `World → Materialize Terrain and World Scene`). Unity build order in `ProjectSettings/EditorBuildSettings.asset`: `Bootstrap`, `MainMenu`, `TestArea`, `SaanjhValley`. Note `AndroidReleaseBuilder.BuildScenes` uses the same four scenes but orders `SaanjhValley` before `TestArea` — scene 0 is `Bootstrap` in both; keep the two lists aligned in a future cleanup.
+`WorldBootstrap.Build()` is idempotent and skips rebuilding if `content` is already assigned (i.e., after `World → Materialize Terrain and World Scene`). Unity build order in `ProjectSettings/EditorBuildSettings.asset` (aligned with `FoundationSetup.SceneNames` and `AndroidReleaseBuilder.BuildScenes` since Phase 1): `Bootstrap`, `MainMenu`, `Loading`, `TestArea`, `SaanjhValley`. Scene 0 is `Bootstrap`. Every `SceneManagerController.Load` transition goes `Loading` → target (with `allowSceneActivation = false` until progress reaches 0.9 and `FoundationSettings.loadingScreenMinSeconds` elapses); direct loads are used only when the Loading scene is not in a custom build list.
 
 ### Update-order contracts (do not break)
 
@@ -76,7 +77,7 @@ Single MonoBehaviour singleton: `SheruBhai.Core.GameManager` (`[DefaultExecution
 ## 3. Module designs (the 14 requested areas)
 
 ### 3.1 Core game management
-`Core/GameManager.cs`, `Core/FoundationSettings.cs`, `Core/SceneManagerController.cs`, `Core/GameSettings.cs`, `Core/PerformanceMonitor.cs`, `Core/ObjectPool.cs`, `Core/InputFrameEnd.cs`.
+`Core/GameManager.cs`, `Core/GameBootstrap.cs`, `Core/GameStateController.cs`, `Core/FoundationSettings.cs`, `Core/SceneManagerController.cs`, `Core/GameSettings.cs`, `Core/Localization.cs`, `Core/PerformanceMonitor.cs`, `Core/ObjectPool.cs`, `Input/InputManager.cs`, `Input/InputFrameEnd.cs`.
 Extension rule: new global systems are added as owned services or scene components wired through `GameManager`; no additional `MonoBehaviour` singletons. Events: `StateChanged`, plus service events (`MissionCompleted`, `BalanceChanged`, `Players.Changed`, `Input` properties).
 
 ### 3.2 Player controller
@@ -86,7 +87,7 @@ Extension rule: new global systems are added as owned services or scene componen
 `Camera/ThirdPersonCamera.cs` (namespace `SheruBhai.CameraSystem`): follows `PlayerMotor`, orbit from `InputManager.Look`, pitch clamp, sphere-cast retraction with non-alloc buffers + fallback `SphereCastAll` when buffer saturates, `EnterVehicle/ExitVehicle` for bike mode, `Snap()` on teleport/recovery. Driven in `LateUpdate`; paused gameplay returns early via `InputManager` gating.
 
 ### 3.4 Mobile input
-`Core/InputManager.cs` builds Input System actions in code (`Move`, `Look`, `Jump`, `Interact`, `Run`, `Sprint`, `VehicleThrottle/Brake/Steer/Engine`, `Pause`), exposes unified read-only properties with gating (`CanControl`, `InVehicle`, `UiOverlayOpen`), plus mobile setters/queues. `UI/TouchControlSurface.cs` (IMGUI-free, uGUI pointer handlers) binds a control kind per UI element and tracks one pointer id per surface. `InputFrameEnd` clears transient flags at order 1000. Adding a control = new `TouchControlKind` + setter in `InputManager` + button in `MobileHud`.
+`Input/InputManager.cs` builds Input System actions in code (`Move`, `Look`, `Jump`, `Interact`, `Run`, `Sprint`, `VehicleThrottle/Brake/Steer/Engine`, `Pause`), exposes unified read-only properties with gating (`CanControl`, `InVehicle`, `UiOverlayOpen`), plus mobile setters/queues. `UI/TouchControlSurface.cs` (IMGUI-free, uGUI pointer handlers) binds a control kind per UI element and tracks one pointer id per surface. `InputFrameEnd` clears transient flags at order 1000. Adding a control = new `TouchControlKind` + setter in `InputManager` + button in `MobileHud`.
 
 ### 3.5 World environment
 `World/WorldDefinition.cs` — SO holding world seed, spawn points, prefab/material/terrain-layer/audio/shop/NPC references, `WorldSite[]`, height function `HeightAt`, `RegionAt`. `World/WorldBootstrap.cs` — procedural-but-deterministic builder (Terrain `129²` heights, splat maps, roads, sites, mission props, farms, 54 trees, 21 street lights, signs, fence; static batch). `World/WorldGeometry.cs` — primitive `Part`, `Label` (TextMesh), `Lod`, shadow/collider handling. `World/ModularBuilding.cs`, `World/ModularTree.cs` — prefab shells with LODs and doors/notices. `World/WorldNavMesh.cs` — runtime `NavMeshBuilder` over physics colliders (ignores bike). `World/WorldEnvironment.cs` + `World/WeatherModel.cs` — sun/sky/fog/ambient/street bulbs/ambience driven by `WorldManager.Hour`; weather target `Clear|Haze|Overcast` (no rain). `World/PlayerTestYard.cs` — TestArea content. `World/WorldManager.cs` — clock.
@@ -121,7 +122,7 @@ Known data inconsistencies to resolve (Phase 9): shop ids not present in `ItemCa
 Proposed extension (Phase 10, no rewrite): `House/HousingManager` plain service owned by `GameManager` (owns `OwnedHomeId`, `TryPurchaseHome(id, price)` via `EconomyManager.TrySpend`, raises `Changed`), `HouseOwnership` saved in `SaveData` v2 with migration from v1; `HomeBedInteractable` and `ModularBuilding` query the service; shop/notice UI displays price/owned state.
 
 ### 3.12 UI and audio
-`UI/UIManager.cs` builds everything in code under one `Foundation UI` canvas (`CanvasScaler` 1280×720, match 0.45–0.65 by aspect) + one `EventSystem` with `InputSystemUIInputModule`. Panels: `MobileHud` (with `MiniMapWidget`, `TouchControlSurface` controls), `DialoguePanel` + `DialogueSession` (pure logic, unit-tested), `ShopPanel`, `MissionPanel`, `MissionCompletePanel`, `InventoryPanel`, `SettingsPanel`, `AboutPanel`. `UIManager.Tick` applies safe area each frame and calls `MobileHud.Tick`; overlays notify `InputManager.SetUiOverlayOpen` so gameplay input is suppressed while open.
+`UI/UIManager.cs` builds everything in code under one `Foundation UI` canvas (`CanvasScaler` 1280×720, match 0.45–0.65 by aspect) + one `EventSystem` with `InputSystemUIInputModule`. Main menu (Phase 1): procedural Sheru Bhai logo + Play, Continue, New Game, Settings, Language, Credits, About, Exit, localized through `Localization` (`Core/Localization.cs`, English + Roman-Hindi) and refreshed when `GameSettings.Changed` fires. Panels: `MobileHud` (with `MiniMapWidget`, `TouchControlSurface` controls), `DialoguePanel` + `DialogueSession` (pure logic, unit-tested), `ShopPanel`, `MissionPanel`, `MissionCompletePanel`, `InventoryPanel`, `SettingsPanel`, `AboutPanel`, `LanguagePanel`, `CreditsPanel`; the `Loading` scene is presented by `LoadingScreen`. `UIManager.Tick` applies safe area each frame and calls `MobileHud.Tick`; overlays notify `InputManager.SetUiOverlayOpen` so gameplay input is suppressed while open.
 Audio: `Audio/AudioManager.cs` (master/music, SFX pool — **currently no callers of `PlayMusic`/`PlayEffect`**), `World/WorldEnvironment.cs` (day/night ambience loops scaled by music volume), `Vehicle/MotorcycleAudio.cs` (engine/impact). Phase 9 wires `AudioManager.PlayEffect` into UI feedback/shutter/impact events.
 
 ### 3.13 Save/load

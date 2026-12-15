@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added — 2026-12-15 (Phase 1 — Unity project foundation pass)
+- `Assets/Game/Scripts/Core/GameBootstrap.cs` — Bootstrap scene entry point (ensures the single `GameManager` root, then calls `BootInitial`).
+- `Assets/Game/Scripts/Core/GameStateController.cs` — state machine `MainMenu / Playing / Paused / Loading` with time-scale, input gating, audio pause and pause toggling.
+- `Assets/Game/Scripts/Core/Localization.cs` — English + Roman-Hindi menu/language/credits/loading table (`Localization.Get`).
+- `Assets/Game/Scripts/UI/LanguagePanel.cs`, `CreditsPanel.cs`, `LoadingScreen.cs` — language picker, credits card, loading-scene presenter (progress bar, status, tips).
+- `Assets/Game/Scenes/Loading.unity` (+ `.meta`) — Loading scene; `SceneManagerController` stages every transition through it (`TargetScene`, `Progress`, `IsLoading`).
+- Main menu now has a procedural Sheru Bhai logo and eight buttons: Play, Continue, New Game, Settings, Language, Credits, About, Exit; localized captions; `GameSettings.Language` persisted in `PlayerPrefs`.
+- `FoundationSettings`: `loadingScene = Loading`, `loadingScreenMinSeconds = 0.6`.
+- Tests: `Tests/EditMode/Phase1FoundationTests.cs` (4 cases) and `Tests/PlayMode/Phase1FoundationPlayTests.cs` (2 cases).
+- Docs: `docs/PHASE_1_FOUNDATION.md` (audit, changes, validation status, acceptance checklist).
+
+### Changed — 2026-12-15 (Phase 1 — Unity project foundation pass)
+- Folder structure adapted to the target layout: `Scripts/Input/` (InputManager, InputFrameEnd), `Scripts/Vehicles/` (was `Vehicle`), `Scripts/Missions/` (was `Mission`); GUIDs unchanged.
+- `Bootstrap.unity` now serializes `GameBootstrap`; `EditorBuildSettings.asset` order is `Bootstrap → MainMenu → Loading → TestArea → SaanjhValley`.
+- `FoundationSetup`: removed the automatic `Configure()` on Editor load (it overwrote Phase 8 URP/quality/time/SDK settings); now performs a read-only `CheckConfiguration()` audit and logs one warning per Editor session. Explicit `Apply Project Configuration` writes the 3-tier Phase 8 values (Low/Medium/High URP assets, shadow 18/35/50, LOD 0.65/1.0/1.25, MSAA 0/2/2, target SDK 34, `maximumDeltaTime` 0.0666667) and the 5-scene build list; `Validate()`/`FoundationBuildGuard` share the audit.
+- `AndroidReleaseBuilder.BuildScenes` aligned with `EditorBuildSettings` (adds `Loading.unity`, `TestArea` before `SaanjhValley`).
+- Validators updated: `validate_foundation.py` (5-scene order, new class/scene/config checks, test cross-reference check, new paths), `validate_ui_inventory_save.py` (menu + presenters). All 7 suites PASS (101 C# files, 54 serialized files, 1302 checks).
+- `HANDOFF.md`, `README.md` updated for Phase 1.
+
 ### Added — 2026-12-15 (Phase 0 audit & planning)
 - `docs/GAME_DESIGN_DOCUMENT.md` — game vision, Saanjh Valley site map, loops, mission/NPC/shop/item catalogues, controls, UI, persistence, localisation status, implemented-vs-planned table.
 - `docs/TECHNICAL_ARCHITECTURE.md` — assemblies, composition root, all 14 runtime module designs, data flow, update-order contracts, validation pipeline, change rules, audit warnings (`FoundationSetup` config drift).

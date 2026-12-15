@@ -13,16 +13,18 @@ namespace SheruBhai.Core
         private const string KeyMusic = "SheruBhai.MusicVolume";
         private const string KeyCamera = "CameraSensitivity";
         private const string KeyControl = "SheruBhai.ControlSensitivity";
+        private const string KeyLanguage = "SheruBhai.Language";
 
         public GraphicsQualityPreset GraphicsQuality { get; private set; } = GraphicsQualityPreset.Medium;
         public float AudioVolume { get; private set; } = 0.8f;
         public float MusicVolume { get; private set; } = 0.7f;
         public float CameraSensitivity { get; private set; } = 1.0f;
         public float ControlSensitivity { get; private set; } = 1.0f;
+        public GameLanguage Language { get; private set; } = GameLanguage.English;
 
         public event Action Changed;
 
-        public void Load(float defaultVolume = 0.8f)
+        public void Load(float defaultVolume = 0.8f, GameLanguage defaultLanguage = GameLanguage.English)
         {
             int rawQuality = PlayerPrefs.GetInt(KeyQuality, (int)GraphicsQualityPreset.Medium);
             GraphicsQuality = (GraphicsQualityPreset)Mathf.Clamp(rawQuality, 0, 2);
@@ -30,6 +32,9 @@ namespace SheruBhai.Core
             MusicVolume = ClampFinite(PlayerPrefs.GetFloat(KeyMusic, 0.7f), 0f, 1f, 0.7f);
             CameraSensitivity = ClampFinite(PlayerPrefs.GetFloat(KeyCamera, 1f), 0.3f, 3f, 1f);
             ControlSensitivity = ClampFinite(PlayerPrefs.GetFloat(KeyControl, 1f), 0.5f, 2f, 1f);
+            int rawLanguage = PlayerPrefs.GetInt(KeyLanguage, (int)defaultLanguage);
+            Language = (GameLanguage)Mathf.Clamp(rawLanguage, 0, 1);
+            Localization.SetLanguage(Language);
         }
 
         public void SetGraphicsQuality(GraphicsQualityPreset preset)
@@ -77,11 +82,21 @@ namespace SheruBhai.Core
             Changed?.Invoke();
         }
 
+        public void SetLanguage(GameLanguage language)
+        {
+            Language = language == GameLanguage.Hindi ? GameLanguage.Hindi : GameLanguage.English;
+            PlayerPrefs.SetInt(KeyLanguage, (int)Language);
+            PlayerPrefs.Save();
+            Localization.SetLanguage(Language);
+            Changed?.Invoke();
+        }
+
         public void ApplyAll(AudioManager audio, InputManager input)
         {
             ApplyGraphics();
             audio?.SetVolume(AudioVolume);
             audio?.SetMusicVolume(MusicVolume);
+            Localization.SetLanguage(Language);
             if (input != null)
             {
                 input.LookSensitivity = CameraSensitivity;
@@ -89,19 +104,22 @@ namespace SheruBhai.Core
             }
         }
 
-        public void ResetDefaults(AudioManager audio, InputManager input, float defaultVolume = 0.8f)
+        public void ResetDefaults(AudioManager audio, InputManager input, float defaultVolume = 0.8f,
+            GameLanguage defaultLanguage = GameLanguage.English)
         {
             GraphicsQuality = GraphicsQualityPreset.Medium;
             AudioVolume = Mathf.Clamp01(defaultVolume);
             MusicVolume = 0.7f;
             CameraSensitivity = 1f;
             ControlSensitivity = 1f;
+            Language = defaultLanguage;
 
             PlayerPrefs.SetInt(KeyQuality, (int)GraphicsQuality);
             PlayerPrefs.SetFloat(KeyAudio, AudioVolume);
             PlayerPrefs.SetFloat(KeyMusic, MusicVolume);
             PlayerPrefs.SetFloat(KeyCamera, CameraSensitivity);
             PlayerPrefs.SetFloat(KeyControl, ControlSensitivity);
+            PlayerPrefs.SetInt(KeyLanguage, (int)Language);
             PlayerPrefs.Save();
 
             ApplyAll(audio, input);

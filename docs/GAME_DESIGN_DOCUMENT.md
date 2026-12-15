@@ -134,7 +134,7 @@ Touch ownership is per-pointer (`TouchControlSurface.OwnerId`) so joystick, look
 
 ## 7. UI / screens (all built in code inside one safe-area Canvas)
 
-Main Menu (Play, Continue, Settings, About, Exit; New Game overwrite confirmation) · Pause Menu (Resume, Settings, Save Game, Load Save, Main Menu) · HUD (₹ wallet, HH:MM + DAY/NIGHT, Energy/Food/Water %, region/prompt, objective tracker with distance/timer, 2D mini-map, touch controls, bike cluster) · Dialogue · Shop · Missions · Mission Complete · Inventory · Settings (Graphics Quality Low/Medium/High, Audio Volume, Music Volume, Camera Sensitivity, Control Sensitivity, Reset Defaults) · About · transient message toast.
+Main Menu (Sheru Bhai logo; Play, Continue, New Game, Settings, Language, Credits, About, Exit; overwrite confirmation when a save would be replaced) · Loading screen (progress bar, status, tips) · Pause Menu (Resume, Settings, Save Game, Load Save, Main Menu) · HUD (₹ wallet, HH:MM + DAY/NIGHT, Energy/Food/Water %, region/prompt, objective tracker with distance/timer, 2D mini-map, touch controls, bike cluster) · Dialogue · Shop · Missions · Mission Complete · Inventory · Settings (Graphics Quality Low/Medium/High, Audio Volume, Music Volume, Camera Sensitivity, Control Sensitivity, Reset Defaults) · About · transient message toast.
 
 ## 8. Persistence model
 

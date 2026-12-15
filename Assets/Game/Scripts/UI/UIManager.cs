@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SheruBhai.Core;
 using SheruBhai.Economy;
 using SheruBhai.Inventory;
@@ -25,13 +26,26 @@ namespace SheruBhai.UI
         private readonly InventoryPanel inventoryPanel;
         private readonly SettingsPanel settingsPanel;
         private readonly AboutPanel aboutPanel;
-        private readonly Button playButton, continueButton, menuSettingsButton, aboutButton, exitButton;
+        private readonly LanguagePanel languagePanel;
+        private readonly CreditsPanel creditsPanel;
+        private readonly Button playButton, continueButton, newGameButton, menuSettingsButton, languageButton, creditsButton, aboutButton, exitButton;
         private readonly Button confirmNewGameButton, cancelNewGameButton;
         private readonly Button resumeButton, pauseSettingsButton, saveButton, loadButton, mainMenuButton;
+        private readonly Texture2D logoTexture;
+        private readonly Sprite logoSprite;
+        private readonly List<LocalizedText> localized = new List<LocalizedText>();
         private readonly Font font;
         private readonly GameObject eventObject;
         private MissionCompletionRecord pendingCompletion;
         private float messageUntil;
+
+        private sealed class LocalizedText
+        {
+            public Text target;
+            public string key;
+            public string fallback;
+            public bool uppercase;
+        }
 
         public CanvasScaler Scaler => canvasScaler;
         public RectTransform SafeAreaRect => safeArea;
@@ -42,11 +56,17 @@ namespace SheruBhai.UI
         public InventoryPanel Inventory => inventoryPanel;
         public SettingsPanel Settings => settingsPanel;
         public AboutPanel About => aboutPanel;
+        public LanguagePanel Language => languagePanel;
+        public CreditsPanel Credits => creditsPanel;
         public MobileHud Hud => mobileHud;
+        public Sprite LogoSprite => logoSprite;
 
         public Button PlayButton => playButton;
         public Button ContinueButton => continueButton;
+        public Button NewGameButton => newGameButton;
         public Button MenuSettingsButton => menuSettingsButton;
+        public Button LanguageButton => languageButton;
+        public Button CreditsButton => creditsButton;
         public Button AboutButton => aboutButton;
         public Button ExitButton => exitButton;
         public Button ConfirmNewGameButton => confirmNewGameButton;
@@ -59,7 +79,8 @@ namespace SheruBhai.UI
         public bool IsNewGameConfirmOpen => newGameConfirm != null && newGameConfirm.activeSelf;
 
         public bool IsOverlayOpen => dialoguePanel.IsOpen || shopPanel.IsOpen || missionPanel.IsOpen
-            || missionCompletePanel.IsOpen || inventoryPanel.IsOpen || settingsPanel.IsOpen || aboutPanel.IsOpen;
+            || missionCompletePanel.IsOpen || inventoryPanel.IsOpen || settingsPanel.IsOpen || aboutPanel.IsOpen
+            || languagePanel.IsOpen || creditsPanel.IsOpen;
 
         public UIManager(GameManager game, Transform parent)
         {
@@ -92,30 +113,51 @@ namespace SheruBhai.UI
             menuBanner.GetComponent<RectTransform>().offsetMin = new Vector2(0, -8);
             menuBanner.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
-            var menuCard = Box("Main Menu Card", menu.transform, Vector2.zero, new Vector2(560, 560),
+            var menuCard = Box("Main Menu Card", menu.transform, Vector2.zero, new Vector2(760, 640),
                 Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Color(0.07f, 0.10f, 0.14f, 0.94f));
-            Box("Card Top Trim", menuCard.transform, Vector2.zero, new Vector2(560, 4),
+            Box("Card Top Trim", menuCard.transform, Vector2.zero, new Vector2(760, 4),
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Color(0.96f, 0.72f, 0.35f, 1f));
 
-            Label(menuCard.transform, "SHERU BHAI", 220, 52, new Color(0.96f, 0.72f, 0.35f, 1f));
-            Label(menuCard.transform, "SAANJH VALLEY · INDIAN OPEN-WORLD LIFE SIMULATOR", 174, 16, new Color(0.82f, 0.88f, 0.90f, 0.95f));
+            // Original procedural Sheru Bhai sunset-road emblem (temporary logo asset).
+            logoTexture = BuildLogoTexture(128);
+            logoSprite = Sprite.Create(logoTexture, new Rect(0, 0, 128, 128), Vector2.one * 0.5f);
+            var logoObject = new GameObject("Sheru Bhai Logo", typeof(RectTransform), typeof(Image));
+            logoObject.transform.SetParent(menuCard.transform, false);
+            var logoRect = logoObject.GetComponent<RectTransform>();
+            logoRect.anchorMin = logoRect.anchorMax = logoRect.pivot = new Vector2(0.5f, 0.5f);
+            logoRect.anchoredPosition = new Vector2(0, 226); logoRect.sizeDelta = new Vector2(136, 136);
+            var logoImage = logoObject.GetComponent<Image>();
+            logoImage.sprite = logoSprite; logoImage.preserveAspect = true; logoImage.raycastTarget = false;
 
-            playButton = Button(menuCard.transform, "Play", 96, OnPlayClicked, new Color(0.76f, 0.44f, 0.14f, 0.98f));
-            continueButton = Button(menuCard.transform, "Continue", 24, game.ContinueGame, new Color(0.16f, 0.42f, 0.32f, 0.98f));
-            menuSettingsButton = Button(menuCard.transform, "Settings", -48, OpenSettings, new Color(0.18f, 0.28f, 0.36f, 0.96f));
-            aboutButton = Button(menuCard.transform, "About", -120, OpenAbout, new Color(0.18f, 0.28f, 0.36f, 0.96f));
-            exitButton = Button(menuCard.transform, "Exit", -192, game.ExitApplication, new Color(0.40f, 0.16f, 0.14f, 0.96f));
-            menuSaveHint = Label(menuCard.transform, "", -246, 15, new Color(0.74f, 0.84f, 0.82f, 0.9f));
+            Label(menuCard.transform, "SHERU BHAI", 126, 48, new Color(0.96f, 0.72f, 0.35f, 1f));
+            Register(Label(menuCard.transform, Localization.Get("menu.subtitle"), 78, 15, new Color(0.82f, 0.88f, 0.90f, 0.95f)),
+                "menu.subtitle", "SAANJH VALLEY · INDIAN OPEN-WORLD LIFE SIMULATOR");
 
-            // New Game Confirmation Modal (shown when clicking Play with an existing save)
+            var leftColumn = new Vector2(-158, 0);
+            var rightColumn = new Vector2(158, 0);
+            playButton = MenuButton(menuCard.transform, "Play", "menu.play", "Play", leftColumn + new Vector2(0, 16), OnPlayClicked, new Color(0.76f, 0.44f, 0.14f, 0.98f));
+            continueButton = MenuButton(menuCard.transform, "Continue", "menu.continue", "Continue", rightColumn + new Vector2(0, 16), game.ContinueGame, new Color(0.16f, 0.42f, 0.32f, 0.98f));
+            newGameButton = MenuButton(menuCard.transform, "New Game", "menu.newGame", "New Game", leftColumn + new Vector2(0, -44), OnNewGameClicked, new Color(0.20f, 0.36f, 0.52f, 0.98f));
+            menuSettingsButton = MenuButton(menuCard.transform, "Settings", "menu.settings", "Settings", rightColumn + new Vector2(0, -44), OpenSettings, new Color(0.18f, 0.28f, 0.36f, 0.96f));
+            languageButton = MenuButton(menuCard.transform, "Language", "menu.language", "Language", leftColumn + new Vector2(0, -104), OpenLanguage, new Color(0.18f, 0.28f, 0.36f, 0.96f));
+            creditsButton = MenuButton(menuCard.transform, "Credits", "menu.credits", "Credits", rightColumn + new Vector2(0, -104), OpenCredits, new Color(0.18f, 0.28f, 0.36f, 0.96f));
+            aboutButton = MenuButton(menuCard.transform, "About", "menu.about", "About", leftColumn + new Vector2(0, -164), OpenAbout, new Color(0.18f, 0.28f, 0.36f, 0.96f));
+            exitButton = MenuButton(menuCard.transform, "Exit", "menu.exit", "Exit", rightColumn + new Vector2(0, -164), game.ExitApplication, new Color(0.40f, 0.16f, 0.14f, 0.96f));
+            menuSaveHint = Register(Label(menuCard.transform, "", -226, 15, new Color(0.74f, 0.84f, 0.82f, 0.9f)),
+                "menu.hintNew", "No saved journey yet — press Play or New Game to enter Saanjh Valley.");
+            menuSaveHint.rectTransform.sizeDelta = new Vector2(700, 44);
+
+            // New Game Confirmation Modal (shown when starting fresh would replace an existing save)
             newGameConfirm = Panel("New Game Confirm", new Color(0.01f, 0.02f, 0.03f, 0.78f));
-            var confirmCard = Box("Confirm Card", newGameConfirm.transform, Vector2.zero, new Vector2(560, 260),
+            var confirmCard = Box("Confirm Card", newGameConfirm.transform, Vector2.zero, new Vector2(620, 300),
                 Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Color(0.06f, 0.09f, 0.12f, 0.98f));
-            Label(confirmCard.transform, "START NEW GAME?", 82, 28, new Color(0.96f, 0.72f, 0.35f, 1f));
-            var confirmMsg = Label(confirmCard.transform, "An existing save file was found.\nStarting a new game will replace your previous saved journey.", 18, 17, Color.white);
-            confirmMsg.rectTransform.sizeDelta = new Vector2(500, 64);
-            confirmNewGameButton = Button(confirmCard.transform, "Start Fresh", -56, () => { newGameConfirm.SetActive(false); game.NewGame(true); }, new Color(0.74f, 0.36f, 0.14f, 0.98f));
-            cancelNewGameButton = Button(confirmCard.transform, "Cancel", -114, () => newGameConfirm.SetActive(false), new Color(0.22f, 0.28f, 0.32f, 0.96f));
+            Register(Label(confirmCard.transform, Localization.Get("menu.confirmTitle"), 102, 28, new Color(0.96f, 0.72f, 0.35f, 1f)),
+                "menu.confirmTitle", "START NEW GAME?");
+            var confirmMessage = Label(confirmCard.transform, Localization.Get("menu.confirmMessage"), 22, 17, Color.white);
+            confirmMessage.rectTransform.sizeDelta = new Vector2(540, 74);
+            Register(confirmMessage, "menu.confirmMessage", "An existing save file was found.\nStarting a new game will replace your previous saved journey.");
+            confirmNewGameButton = MenuButton(confirmCard.transform, "Start Fresh", "menu.confirmStart", "Start Fresh", new Vector2(-142, -84), () => { newGameConfirm.SetActive(false); game.NewGame(true); }, new Color(0.74f, 0.36f, 0.14f, 0.98f), 250);
+            cancelNewGameButton = MenuButton(confirmCard.transform, "Cancel", "menu.confirmCancel", "Cancel", new Vector2(142, -84), () => newGameConfirm.SetActive(false), new Color(0.22f, 0.28f, 0.32f, 0.96f), 250);
             newGameConfirm.SetActive(false);
 
             // =====================================================================
@@ -147,17 +189,26 @@ namespace SheruBhai.UI
             missionCompletePanel = new MissionCompletePanel(safeArea, font, _ => SyncOverlayState());
             settingsPanel = new SettingsPanel(game, safeArea, font, _ => SyncOverlayState());
             aboutPanel = new AboutPanel(safeArea, font, _ => SyncOverlayState());
+            languagePanel = new LanguagePanel(game, safeArea, font, _ => SyncOverlayState());
+            creditsPanel = new CreditsPanel(safeArea, font, _ => SyncOverlayState());
 
             message = Label(safeArea, "", 250, 19, Color.white);
             message.rectTransform.sizeDelta = new Vector2(680, 72);
 
             game.StateChanged += Refresh;
+            game.UserSettings.Changed += RefreshLocalizedText;
             game.Missions.MissionCompleted += OnMissionCompleted;
             game.Missions.MissionFailed += OnMissionFailed;
-            RefreshMenuSaveState();
+            RefreshLocalizedText();
         }
 
         private void OnPlayClicked()
+        {
+            if (game.HasSave()) newGameConfirm.SetActive(true);
+            else game.NewGame(false);
+        }
+
+        private void OnNewGameClicked()
         {
             if (game.HasSave()) newGameConfirm.SetActive(true);
             else game.NewGame(false);
@@ -203,13 +254,33 @@ namespace SheruBhai.UI
         public void OpenSettings()
         {
             if (aboutPanel.IsOpen) aboutPanel.Close();
+            if (languagePanel.IsOpen) languagePanel.Close();
+            if (creditsPanel.IsOpen) creditsPanel.Close();
             settingsPanel.Open();
         }
 
         public void OpenAbout()
         {
             if (settingsPanel.IsOpen) settingsPanel.Close();
+            if (languagePanel.IsOpen) languagePanel.Close();
+            if (creditsPanel.IsOpen) creditsPanel.Close();
             aboutPanel.Open();
+        }
+
+        public void OpenLanguage()
+        {
+            if (settingsPanel.IsOpen) settingsPanel.Close();
+            if (aboutPanel.IsOpen) aboutPanel.Close();
+            if (creditsPanel.IsOpen) creditsPanel.Close();
+            languagePanel.Open();
+        }
+
+        public void OpenCredits()
+        {
+            if (settingsPanel.IsOpen) settingsPanel.Close();
+            if (aboutPanel.IsOpen) aboutPanel.Close();
+            if (languagePanel.IsOpen) languagePanel.Close();
+            creditsPanel.Open();
         }
 
         public void CloseOverlays()
@@ -223,6 +294,8 @@ namespace SheruBhai.UI
             if (missionCompletePanel.IsOpen) missionCompletePanel.Close();
             if (settingsPanel.IsOpen) settingsPanel.Close();
             if (aboutPanel.IsOpen) aboutPanel.Close();
+            if (languagePanel.IsOpen) languagePanel.Close();
+            if (creditsPanel.IsOpen) creditsPanel.Close();
             SyncOverlayState();
         }
 
@@ -233,6 +306,8 @@ namespace SheruBhai.UI
             if (missionCompletePanel.IsOpen) missionCompletePanel.Close();
             if (settingsPanel.IsOpen) settingsPanel.Close();
             if (aboutPanel.IsOpen) aboutPanel.Close();
+            if (languagePanel.IsOpen) languagePanel.Close();
+            if (creditsPanel.IsOpen) creditsPanel.Close();
         }
 
         private void OnMissionCompleted(MissionCompletionRecord record)
@@ -283,7 +358,56 @@ namespace SheruBhai.UI
                     : new Color(0.18f, 0.22f, 0.24f, 0.65f);
             }
             if (menuSaveHint != null)
-                menuSaveHint.text = hasSave ? "Saved journey available — tap Continue to resume." : "No saved journey yet — tap Play to enter Saanjh Valley.";
+            {
+                string key = hasSave ? "menu.hintSaved" : "menu.hintNew";
+                menuSaveHint.text = Localization.Get(key, hasSave
+                    ? "Saved journey found — Play continues it, or start a New Game."
+                    : "No saved journey yet — press Play or New Game to enter Saanjh Valley.");
+                var entry = localized.Find(item => item.target == menuSaveHint);
+                if (entry != null) entry.key = key;
+            }
+        }
+
+        public void RefreshLocalizedText()
+        {
+            foreach (var entry in localized)
+            {
+                if (entry.target == null || string.IsNullOrEmpty(entry.key)) continue;
+                string value = Localization.Get(entry.key, entry.fallback);
+                entry.target.text = entry.uppercase ? value.ToUpperInvariant() : value;
+            }
+            RefreshMenuSaveState();
+            languagePanel?.Refresh();
+            creditsPanel?.Refresh();
+        }
+
+        private Text Register(Text target, string key, string fallback, bool uppercase = false)
+        {
+            localized.Add(new LocalizedText { target = target, key = key, fallback = fallback, uppercase = uppercase });
+            return target;
+        }
+
+        private Button MenuButton(Transform parent, string name, string key, string fallback, Vector2 position,
+            UnityEngine.Events.UnityAction action, Color tint, float width = 292f)
+        {
+            return ButtonAt(parent, name, key, fallback, position, new Vector2(width, 52), action, tint);
+        }
+
+        private Button ButtonAt(Transform parent, string name, string key, string fallback, Vector2 position,
+            Vector2 size, UnityEngine.Events.UnityAction action, Color tint)
+        {
+            var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size; rect.anchoredPosition = position;
+            obj.GetComponent<Image>().color = tint;
+            var button = obj.GetComponent<Button>(); button.targetGraphic = obj.GetComponent<Image>();
+            button.onClick.AddListener(action);
+            var label = Label(obj.transform, Localization.Get(key, fallback).ToUpperInvariant(), 0, 22, Color.white);
+            label.rectTransform.sizeDelta = size;
+            Register(label, key, fallback, true);
+            return button;
         }
 
         private GameObject Panel(string name, Color color)
@@ -339,6 +463,73 @@ namespace SheruBhai.UI
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
+        // Original procedural Sheru Bhai emblem: dusk-indigo to saffron sky, setting sun,
+        // valley land and the highway to Saanjh Bazaar. Temporary placeholder logo asset.
+        private static Texture2D BuildLogoTexture(int size)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Sheru Bhai Logo",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[size * size];
+            var skyTop = new Color(0.09f, 0.13f, 0.27f);
+            var skyLow = new Color(0.91f, 0.53f, 0.19f);
+            var sunCore = new Color(1f, 0.92f, 0.58f);
+            var sunEdge = new Color(0.97f, 0.69f, 0.25f);
+            var landTop = new Color(0.14f, 0.20f, 0.14f);
+            var landBottom = new Color(0.08f, 0.12f, 0.09f);
+            var road = new Color(0.20f, 0.22f, 0.25f);
+            var dash = new Color(0.95f, 0.78f, 0.42f);
+            const float horizon = 0.60f, sunCx = 0.5f, sunCy = 0.42f, sunR = 0.24f;
+            for (int y = 0; y < size; y++)
+            {
+                float v = (y + 0.5f) / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size;
+                    Color c;
+                    if (v >= horizon)
+                    {
+                        float t = Mathf.InverseLerp(horizon, 1f, v);
+                        c = Color.Lerp(skyLow, skyTop, t * t);
+                        float dx = u - sunCx, dy = v - sunCy;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy) / sunR;
+                        if (d < 1f) c = Color.Lerp(sunCore, sunEdge, d);
+                        else if (d < 1.7f) c = Color.Lerp(c, sunEdge, Mathf.Clamp01(1f - (d - 1f) / 0.7f) * 0.35f);
+                    }
+                    else
+                    {
+                        float t = v / horizon;
+                        c = Color.Lerp(landBottom, landTop, t);
+                        float roadHalf = 0.035f + 0.20f * Mathf.Pow(1f - t, 1.4f);
+                        float dx = Mathf.Abs(u - 0.5f);
+                        if (dx < roadHalf)
+                        {
+                            c = road;
+                            if (dx < roadHalf * 0.16f && Mathf.Repeat(t * 5.5f, 1f) < 0.55f) c = dash;
+                        }
+                    }
+                    pixels[y * size + x] = c;
+                }
+            }
+            float corner = size * 0.14f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float px = Mathf.Min(x + 0.5f, size - x - 0.5f), py = Mathf.Min(y + 0.5f, size - y - 0.5f);
+                float cx = Mathf.Min(px, corner), cy = Mathf.Min(py, corner);
+                float dd = Mathf.Sqrt((corner - cx) * (corner - cx) + (corner - cy) * (corner - cy));
+                var col = pixels[y * size + x];
+                col.a = (byte)(Mathf.Clamp01(corner - dd) * 255f);
+                pixels[y * size + x] = col;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            return texture;
+        }
+
         private void Refresh(GameState state)
         {
             if (state != GameState.Playing) CloseOverlays();
@@ -370,6 +561,7 @@ namespace SheruBhai.UI
         public void Dispose()
         {
             game.StateChanged -= Refresh;
+            game.UserSettings.Changed -= RefreshLocalizedText;
             if (game.Missions != null)
             {
                 game.Missions.MissionCompleted -= OnMissionCompleted;
@@ -377,6 +569,8 @@ namespace SheruBhai.UI
             }
             mobileHud.Dispose();
             inventoryPanel.Dispose();
+            if (logoSprite != null) UnityEngine.Object.Destroy(logoSprite);
+            if (logoTexture != null) UnityEngine.Object.Destroy(logoTexture);
             if (root != null) UnityEngine.Object.Destroy(root);
             if (eventObject != null) UnityEngine.Object.Destroy(eventObject);
         }
