@@ -17,10 +17,13 @@ namespace SheruBhai.CameraSystem
         private ProceduralCharacter visual;
         private readonly Collider[] overlaps = new Collider[16];
         private Vector3 pivot, followVelocity;
-        private float yaw, pitch = 15f, distance, manualLookCooldown;
+        private float yaw, pitch = 15f, distance, manualLookCooldown, zoomOffset;
         private readonly RaycastHit[] hits = new RaycastHit[32];
 
         public float CurrentDistance => distance;
+        // Collision-independent distance the user asked for (settings + zoom offset, clamped to the allowed range).
+        public float RequestedDistance => DesiredDistance();
+        public float ZoomOffset => zoomOffset;
         public bool IsVehicleMode => vehicleTarget != null;
         public float Sensitivity
         {
@@ -31,6 +34,7 @@ namespace SheruBhai.CameraSystem
         {
             if (motor != null) motor.Recovered -= Snap;
             motor = actor; visual = actor.GetComponentInChildren<ProceduralCharacter>(); target = actor.transform; settings = actor.Settings; input = source;
+            zoomOffset = 0f;
             motor.Recovered += Snap;
             GetComponent<UnityEngine.Camera>().nearClipPlane = 0.08f;
             Snap();
@@ -72,6 +76,16 @@ namespace SheruBhai.CameraSystem
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, settings.pitchLimits.x, settings.pitchLimits.y);
 
+            // User distance adjustment (mouse wheel / two-finger pinch). Positive zoom moves the camera closer;
+            // the stored offset survives frames without input and is clamped to the settings range.
+            float zoom = input.Zoom;
+            if (Mathf.Abs(zoom) > 0.0001f)
+            {
+                float baseDistance = settings.cameraDistance;
+                float adjusted = settings.ClampCameraDistance(baseDistance + zoomOffset - zoom * settings.zoomStep);
+                zoomOffset = adjusted - baseDistance;
+            }
+
             if (vehicleTarget != null && manualLookCooldown <= 0f)
             {
                 float speed = vehicleSpeedProvider != null ? Mathf.Abs(vehicleSpeedProvider()) : 0f;
@@ -101,9 +115,12 @@ namespace SheruBhai.CameraSystem
             : active.position + settings.cameraPivot;
         private float DesiredDistance()
         {
-            if (vehicleTarget == null) return settings.cameraDistance;
-            float speed = vehicleSpeedProvider != null ? Mathf.Abs(vehicleSpeedProvider()) : 0f;
-            return Mathf.Lerp(4.5f, 5.6f, Mathf.Clamp01(speed / 18f));
+            if (vehicleTarget != null)
+            {
+                float speed = vehicleSpeedProvider != null ? Mathf.Abs(vehicleSpeedProvider()) : 0f;
+                return Mathf.Lerp(4.5f, 5.6f, Mathf.Clamp01(speed / 18f));
+            }
+            return settings.ClampCameraDistance(settings.cameraDistance + zoomOffset);
         }
         private bool IsIgnoredTransform(Transform candidate)
         {

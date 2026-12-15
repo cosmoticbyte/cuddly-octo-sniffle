@@ -88,6 +88,52 @@ if prefab.exists():
         check(text.count(meta['guid']) == 1, 'Player prefab component missing/duplicated: ' + path)
     check('m_Height: 1.9' in text and 'm_MinMoveDistance: 0' in text, 'Player collider geometry mismatch')
 check('DefaultExecutionOrder(1000)' in (ROOT/'Assets/Game/Scripts/Input/InputFrameEnd.cs').read_text(), 'Transient input must survive camera LateUpdate')
+# Phase 2 player controller & mobile camera pass: explicit run button, user camera distance adjustment,
+# Animator generation path and placeholder fallback, plus their tests.
+hud_text = (ROOT/'Assets/Game/Scripts/UI/MobileHud.cs').read_text()
+touch_text = (ROOT/'Assets/Game/Scripts/UI/TouchControlSurface.cs').read_text()
+input_text = (ROOT/'Assets/Game/Scripts/Input/InputManager.cs').read_text()
+camera_text = (ROOT/'Assets/Game/Scripts/Camera/ThirdPersonCamera.cs').read_text()
+player_settings_text = (ROOT/'Assets/Game/Scripts/Player/PlayerControllerSettings.cs').read_text()
+controller_text = (ROOT/'Assets/Game/ScriptableObjects/PlayerControllerSettings.asset').read_text()
+check('TouchControlKind.Run' in hud_text and '"Run"' in hud_text and 'SetMobileRun(true)' in touch_text,
+      'Mobile HUD must expose an explicit RUN touch control')
+check('SetMobileRun(false)' in touch_text and 'case TouchControlKind.Run' in touch_text and 'RunHeld' in input_text,
+      'RUN touch control must be hold-to-run and reset on release')
+check('AddMobileZoom' in touch_text and 'PinchZoomGain' in touch_text and 'AddMobileZoom(float delta)' in input_text,
+      'Look surface must support two-finger pinch zoom into InputManager')
+check('public float Zoom' in input_text and 'mobileZoom' in input_text and 'mobileZoom = 0f' in input_text,
+      'InputManager must expose transient Zoom input cleared each frame')
+check('ClampCameraDistance' in player_settings_text
+      and 'minCameraDistance: 2.4' in controller_text and 'maxCameraDistance: 6.2' in controller_text and 'zoomStep: 1.2' in controller_text,
+      'PlayerControllerSettings must define the camera distance range and zoom step')
+check('ClampCameraDistance' in camera_text and 'input.Zoom' in camera_text and 'RequestedDistance' in camera_text,
+      'ThirdPersonCamera must apply user distance adjustment through the settings range')
+anim_setup = ROOT/'Assets/Game/Editor/PlayerAnimationSetup.cs'
+driver = ROOT/'Assets/Game/Scripts/Player/PlayerAnimatorDriver.cs'
+check(anim_setup.exists() and 'Build Player Animator' in anim_setup.read_text()
+      and 'AnimatorController.CreateAnimatorControllerAtPath' in anim_setup.read_text()
+      and 'AnimationUtility.SetEditorCurve' in anim_setup.read_text(),
+      'Editor player animation generator must exist and generate clips/controller')
+check(driver.exists() and 'class PlayerAnimatorDriver' in driver.read_text()
+      and 'SpeedParameter' in driver.read_text() and 'LandTrigger' in driver.read_text(),
+      'PlayerAnimatorDriver must drive the generated controller from PlayerMotor state')
+check('UseAnimator' in (ROOT/'Assets/Game/Scripts/Player/ProceduralCharacter.cs').read_text()
+      and 'animator.runtimeAnimatorController' in (ROOT/'Assets/Game/Scripts/Player/PlayerAvatar.cs').read_text(),
+      'PlayerAvatar must wire an assigned Animator and defer procedural joints')
+check('animatorController:' in (ROOT/'Assets/Game/Resources/PlayerDefinition.asset').read_text(),
+      'PlayerDefinition must carry the optional animatorController field')
+for symbol in ['defaultState', 'AddAnyStateTransition', 'AddTransition', 'AnimatorConditionMode', 'SetAnimationClipSettings',
+               'm_LocalPosition']:
+    check(symbol in anim_setup.read_text(), 'PlayerAnimationSetup relies on missing reference ' + symbol)
+check('ProceduralCharacter' in anim_setup.read_text() and 'PlayerAnimatorDriver.IdleState' in anim_setup.read_text(),
+      'Generator must share state names with the runtime driver')
+edit_tests = (ROOT/'Assets/Game/Tests/EditMode/PlayerStateTests.cs').read_text()
+play_tests = (ROOT/'Assets/Game/Tests/PlayMode/PlayerControllerTests.cs').read_text()
+check('ClampCameraDistance' in edit_tests, 'EditMode camera distance range test missing')
+for test_name in ['RunButtonRaisesSpeedOnTopOfJoystickWithoutReplacingIt', 'CameraDistanceZoomAdjustsWithinTunableRangeAndObeysInputGating',
+                  'TouchControlsStayInsideSafeAreaAcrossAndroidResolutions']:
+    check(test_name in play_tests, 'PlayMode Phase 2 test missing: ' + test_name)
 # Phase 1 foundation: Bootstrap/GameBootstrap entry, Loading scene presenter, state controller, localization.
 for name in ['GameBootstrap','GameStateController','SceneManagerController','Localization']:
     check(sum(bool(re.search(r'\bclass ' + name + r'\b', p.read_text())) for p in scripts) == 1, f'Phase 1 foundation class missing/duplicated: {name}')

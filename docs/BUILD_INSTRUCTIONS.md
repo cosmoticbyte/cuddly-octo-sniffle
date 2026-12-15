@@ -30,6 +30,7 @@
 2. **Test Runner (`Window → General → Test Runner`):**
    - Click **EditMode → Run All** (`FoundationTests`, `PlayerStateTests`, `WorldDefinitionTests`, `MotorcycleStateTests`, `NpcAndLifeSimulationTests`, `MissionEconomyProgressionTests`, `SaveInventorySettingsTests`, `Phase8OptimizationReleaseTests`, `Phase1FoundationTests`).
    - Click **PlayMode → Run All** (`FoundationPlayTests`, `Phase1FoundationPlayTests`, `PlayerControllerTests`, `WorldRouteTests`, `MotorcyclePlayTests`, `NpcLifeSimulationPlayTests`, `Phase6MissionsPlayTests`, `Phase7UiInventorySavePlayTests`, `Phase8ReleasePlayTests`).
+   - Phase 2 controller notes: `PlayerStateTests` now also covers the camera distance range; `PlayerControllerTests` adds the RUN touch button, camera zoom (range/gating), two-finger pinch and safe-area/tap-target checks across 16:9 / 19.5:9 / 20:9 / 16:10. To verify Animator-driven animation, run **Sheru Bhai → Animation → Build Player Animator** once before Play Mode (it writes `Assets/Game/Animations/Player/*` and assigns the controller to `Resources/PlayerDefinition.asset`); without it the placeholder procedural animation runs.
 3. **Bake Native Terrain & Occlusion Culling (Recommended before release builds):**
    - Open `Assets/Game/Scenes/SaanjhValley.unity`.
    - Run **World → Materialize Saanjh Valley in Scene** and **World → Bake Occlusion Culling** (`Assets/Game/Editor/WorldSceneTools.cs`), then save the scene.

@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: PlayerDefinition
   m_EditorClassIdentifier:
   prefab: {fileID: 1000, guid: b449001c23165b4da2dc12e90b8dd8f4, type: 3}
+  animatorController: {fileID: 0}
   assetDescription: Original articulated male placeholder with teal shirt and trousers. Procedural animation; no external assets.

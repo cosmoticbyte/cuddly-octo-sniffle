@@ -11,6 +11,7 @@ namespace SheruBhai.Core
         private readonly InputAction move, look, jump, interact, run, sprint, pause;
         private readonly InputAction vehicleThrottle, vehicleBrake, vehicleSteer, vehicleEngine;
         private Vector2 mobileMove, mobileLook;
+        private float mobileZoom;
         private bool mobileRun, mobileSprint, mobileJump, mobileInteract;
         private bool mobileGas, mobileBrake, mobileSteerLeft, mobileSteerRight, mobileVehicleExit, mobileVehicleEngine;
 
@@ -36,6 +37,27 @@ namespace SheruBhai.Core
         public Vector2 Look => CanControl
             ? (Mouse.current != null && Mouse.current.rightButton.isPressed ? look.ReadValue<Vector2>() * 0.12f : Vector2.zero) + mobileLook
             : Vector2.zero;
+        // Positive zoom means "zoom in" (camera gets closer). Negative means "zoom out".
+        // Desktop mouse wheel and UI pinch (AddMobileZoom) feed the same boundary.
+        public float Zoom
+        {
+            get
+            {
+                if (!CanControl || InVehicle) return 0f;
+                float wheel = 0f;
+                if (Mouse.current != null)
+                {
+                    float raw = Mouse.current.scroll.ReadValue().y;
+                    if (Mathf.Abs(raw) > 0.0001f)
+                    {
+                        // Windows reports 120 per wheel notch; some platforms report ~1.0 per notch.
+                        wheel = Mathf.Abs(raw) >= 10f ? raw / 120f : raw;
+                        wheel = Mathf.Clamp(wheel, -1f, 1f);
+                    }
+                }
+                return wheel + mobileZoom;
+            }
+        }
         public bool RunHeld => CanControl && !InVehicle && (run.IsPressed() || mobileRun || mobileMove.sqrMagnitude > 0.4225f);
         public bool SprintHeld => CanControl && !InVehicle && (sprint.IsPressed() || mobileSprint);
         public bool JumpPressed => CanControl && !InVehicle && (jump.WasPressedThisFrame() || mobileJump);
@@ -118,6 +140,7 @@ namespace SheruBhai.Core
         public void AddMobileLook(Vector2 delta) => mobileLook += delta;
         public void ClearMobileLook() => mobileLook = Vector2.zero;
         public void SetMobileRun(bool held) => mobileRun = held;
+        public void AddMobileZoom(float delta) => mobileZoom += delta;
         public void SetMobileSprint(bool held) => mobileSprint = held;
         public void QueueMobileJump() => mobileJump = true;
         public void QueueMobileInteraction() => mobileInteract = true;
@@ -132,11 +155,13 @@ namespace SheruBhai.Core
         public void EndFrame()
         {
             mobileLook = Vector2.zero;
+            mobileZoom = 0f;
             mobileJump = mobileInteract = mobileVehicleExit = mobileVehicleEngine = false;
         }
         public void ResetMobile()
         {
             mobileMove = mobileLook = Vector2.zero;
+            mobileZoom = 0f;
             mobileRun = mobileSprint = mobileJump = mobileInteract = false;
             mobileGas = mobileBrake = mobileSteerLeft = mobileSteerRight = mobileVehicleExit = mobileVehicleEngine = false;
         }

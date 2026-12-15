@@ -9,7 +9,7 @@ Status: Plan only. Phases 1–8 were implemented in an earlier engagement (sourc
 |---|---|
 | Source/assets for Phases 1–8 present, 7 static validator suites pass | ✅ (re-run 2026-12-15) |
 | Unity 6000.0.32f1 import + C# compile | ⛔ not run (no Unity in sandbox) |
-| EditMode/PlayMode Test Runner (39+9 EditMode cases, 33 PlayMode tests) | ⛔ not run |
+| EditMode/PlayMode Test Runner (44 EditMode tests incl. 9 TestCases, 39 PlayMode tests) | ⛔ not run |
 | World materialization + occlusion bake | ⛔ not run |
 | Android APK/AAB build | ⛔ not run |
 | Device QA + 30 FPS profiling (`PerformanceMonitor`) | ⛔ not run |

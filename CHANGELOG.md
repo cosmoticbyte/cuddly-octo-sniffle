@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added — 2026-12-15 (Phase 2 — player controller, mobile camera and touch HUD pass)
+- `Assets/Game/Scripts/Player/PlayerAnimatorDriver.cs` — optional runtime bridge driving an `Animator` from `PlayerMotor` state (`Speed`, `VerticalSpeed`, `Grounded`, `Sprinting`, `Land`), with shared `const` parameter/state names.
+- `Assets/Game/Editor/PlayerAnimationSetup.cs` — menu **Sheru Bhai → Animation → Build Player Animator**: generates Idle/Walk/Run/Sprint/Jump/Fall/Land placeholder `.anim` clips + `PlayerAnimator.controller` for the procedural rig and assigns the controller to `Resources/PlayerDefinition.asset` (Editor-only; not yet executed in this sandbox).
+- `PlayerDefinition.animatorController` optional field; `PlayerAvatar` wires an `Animator` + driver only when a controller is assigned; `ProceduralCharacter.UseAnimator` lets procedural joints step aside.
+- **Explicit mobile RUN button** (`TouchControlKind.Run`) on the HUD (hold-to-run via `InputManager.SetMobileRun`); movement status line now shows `IDLE/WALKING/RUNNING/SPRINTING`.
+- **User camera distance adjustment (zoom)**: `InputManager.Zoom` (mouse wheel + touch pinch via `AddMobileZoom`), `PlayerControllerSettings.minCameraDistance = 2.4`, `maxCameraDistance = 6.2`, `zoomStep = 1.2`, `ClampCameraDistance()`; `ThirdPersonCamera` applies it through the same collision sphere-cast (`RequestedDistance`, `ZoomOffset`).
+- Two-finger pinch on the look surface adjusts the camera distance; releasing the pinch finger keeps the look pointer.
+- Tests: EditMode `CameraDistanceRangeClampsAndAlwaysContainsTheConfiguredDistance`; PlayMode `RunButtonRaisesSpeedOnTopOfJoystickWithoutReplacingIt`, `CameraDistanceZoomAdjustsWithinTunableRangeAndObeysInputGating`, `TwoFingerPinchOnLookSurfaceFeedsCameraZoom`, `TouchControlsStayInsideSafeAreaAcrossAndroidResolutions`.
+- Docs: `docs/PHASE_2_PLAYER_CONTROLLER.md` (audit, changes, validation status, acceptance checklist).
+
+### Changed — 2026-12-15 (Phase 2 — player controller, mobile camera and touch HUD pass)
+- `MobileHud` layout: RUN button added above SPRINT; look hint now reads `DRAG TO LOOK · PINCH TO ZOOM`.
+- Validators extended: `validate_foundation.py` (RUN control, pinch zoom, zoom input, camera range, Animator generator/driver, reference API names, new tests; 103 C# files, 1348 checks) and `validate_ui_inventory_save.py` (7 tests). All 7 suites PASS.
+- `README.md`, `HANDOFF.md`, `docs/KNOWN_ISSUES.md` (§5), `docs/GAME_DESIGN_DOCUMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/BUILD_INSTRUCTIONS.md` updated for the Phase 2 pass.
+- Historical `docs/PHASE_2_PLAYER_AND_CONTROLS.md` left untouched.
+
 ### Added — 2026-12-15 (Phase 1 — Unity project foundation pass)
 - `Assets/Game/Scripts/Core/GameBootstrap.cs` — Bootstrap scene entry point (ensures the single `GameManager` root, then calls `BootInitial`).
 - `Assets/Game/Scripts/Core/GameStateController.cs` — state machine `MainMenu / Playing / Paused / Loading` with time-scale, input gating, audio pause and pause toggling.

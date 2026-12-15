@@ -120,9 +120,11 @@ Beverages/food/water (consumable, restore needs), supplies (rice sack), tools (b
 | Action | Desktop | Android touch |
 |---|---|---|
 | Move | WASD / arrows | Left joystick |
-| Run / Sprint | Shift / Ctrl (or joystick deflection) | Joystick push / SPRINT |
+| Run | Shift (or joystick nearly full) | Hold RUN button (or joystick push) |
+| Sprint | Ctrl | Hold SPRINT |
 | Jump | Space | JUMP |
 | Look | Mouse (hold right-drag) | Drag right-side area |
+| Camera distance | Mouse wheel | Two-finger pinch on the look area |
 | Interact | E | USE |
 | Pause | Esc | II button |
 | Bike: mount/dismount | E | USE / EXIT |
@@ -130,7 +132,7 @@ Beverages/food/water (consumable, restore needs), supplies (rice sack), tools (b
 | Bike: throttle/brake/reverse | W / S or ↓ / Space | GAS / BRAKE–REV |
 | Bike: steer | A / D or ← / → | ◀ LEFT / RIGHT ▶ |
 
-Touch ownership is per-pointer (`TouchControlSurface.OwnerId`) so joystick, look, sprint and actions can be held by different fingers simultaneously. Pause/overlay/focus-loss release and reset touch state (`InputManager.ResetMobile`).
+Touch ownership is per-pointer (`TouchControlSurface.OwnerId`) so joystick, look, run, sprint and actions can be held by different fingers simultaneously. A second finger on the look surface pinches the camera distance. Pause/overlay/focus-loss release and reset touch state (`InputManager.ResetMobile`).
 
 ## 7. UI / screens (all built in code inside one safe-area Canvas)
 

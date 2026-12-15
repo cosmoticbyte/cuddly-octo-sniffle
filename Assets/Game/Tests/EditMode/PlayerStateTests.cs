@@ -27,5 +27,22 @@ namespace SheruBhai.Tests
             Assert.IsFalse(PlayerMotor.IsWalkable(Vector3.down, threshold));
             Assert.IsFalse(PlayerMotor.IsWalkable(new Vector3(0, 0.5f, 0.866f), threshold));
         }
+
+        [Test] public void CameraDistanceRangeClampsAndAlwaysContainsTheConfiguredDistance()
+        {
+            var settings = ScriptableObject.CreateInstance<PlayerControllerSettings>();
+            try
+            {
+                Assert.That(settings.cameraDistance, Is.InRange(settings.minCameraDistance, settings.maxCameraDistance));
+                Assert.That(settings.ClampCameraDistance(settings.cameraDistance), Is.EqualTo(settings.cameraDistance).Within(0.001f));
+                Assert.That(settings.ClampCameraDistance(-50f), Is.EqualTo(settings.minCameraDistance).Within(0.001f));
+                Assert.That(settings.ClampCameraDistance(50f), Is.EqualTo(settings.maxCameraDistance).Within(0.001f));
+                // Misconfigured ranges never make the configured distance unreachable.
+                settings.cameraDistance = 7f; settings.minCameraDistance = 3f; settings.maxCameraDistance = 6f;
+                Assert.That(settings.ClampCameraDistance(99f), Is.EqualTo(7f).Within(0.001f));
+                Assert.That(settings.ClampCameraDistance(0f), Is.EqualTo(3f).Within(0.001f));
+            }
+            finally { Object.DestroyImmediate(settings); }
+        }
     }
 }

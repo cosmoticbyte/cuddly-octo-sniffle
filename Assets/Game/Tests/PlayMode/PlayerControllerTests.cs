@@ -215,5 +215,123 @@ namespace SheruBhai.Tests
             Assert.AreEqual(0f, motor.VerticalSpeed); Step(20); Assert.IsTrue(motor.Grounded);
             yield return null;
         }
+        [UnityTest] public IEnumerator RunButtonRaisesSpeedOnTopOfJoystickWithoutReplacingIt()
+        {
+            TouchControlSurface run = null;
+            foreach (var surface in Object.FindObjectsByType<TouchControlSurface>(FindObjectsSortMode.None))
+                if (surface.name == "Run") run = surface;
+            Assert.NotNull(run, "An explicit RUN touch button must exist.");
+            game.Input.SetMobileMove(Vector2.up * 0.3f); Step(30);
+            float walking = motor.Speed;
+            var press = new PointerEventData(EventSystem.current) { pointerId = 31, position = Vector2.zero };
+            run.OnPointerDown(press);
+            Assert.IsTrue(game.Input.RunHeld);
+            Step(30);
+            float running = motor.Speed;
+            Assert.Greater(running, walking + 0.35f);
+            Assert.IsFalse(game.Input.SprintHeld);
+            run.OnPointerUp(press);
+            Assert.IsFalse(game.Input.RunHeld);
+            Step(40);
+            Assert.That(motor.Speed, Is.EqualTo(walking).Within(0.15f));
+            yield return null;
+        }
+        [UnityTest] public IEnumerator CameraDistanceZoomAdjustsWithinTunableRangeAndObeysInputGating()
+        {
+            var settings = motor.Settings;
+            camera.Snap();
+            float baseDistance = settings.cameraDistance;
+            Assert.That(camera.RequestedDistance, Is.EqualTo(baseDistance).Within(0.01f));
+            // Positive zoom moves the camera closer; Snap applies the requested distance without smoothing.
+            game.Input.AddMobileZoom(1f); camera.Tick(0.02f); game.Input.EndFrame();
+            Assert.That(camera.RequestedDistance, Is.EqualTo(baseDistance - settings.zoomStep).Within(0.01f));
+            camera.Snap();
+            Assert.That(camera.CurrentDistance, Is.EqualTo(camera.RequestedDistance).Within(0.05f));
+            // Zooming out clamps at the configured maximum, zooming in clamps at the minimum.
+            game.Input.AddMobileZoom(-10f); camera.Tick(0.02f); game.Input.EndFrame();
+            Assert.That(camera.RequestedDistance, Is.EqualTo(settings.maxCameraDistance).Within(0.01f));
+            game.Input.AddMobileZoom(10f); camera.Tick(0.02f); game.Input.EndFrame();
+            Assert.That(camera.RequestedDistance, Is.EqualTo(settings.minCameraDistance).Within(0.01f));
+            // Paused gameplay and vehicle mode ignore zoom input.
+            float frozen = camera.RequestedDistance;
+            game.SetState(GameState.Paused);
+            game.Input.AddMobileZoom(-5f); Assert.AreEqual(0f, game.Input.Zoom); camera.Tick(0.02f);
+            Assert.That(camera.RequestedDistance, Is.EqualTo(frozen).Within(0.001f));
+            game.SetState(GameState.Playing);
+            game.Input.SetVehicleMode(true);
+            game.Input.AddMobileZoom(1f); Assert.AreEqual(0f, game.Input.Zoom);
+            game.Input.SetVehicleMode(false); game.Input.EndFrame();
+            yield return null;
+        }
+        [UnityTest] public IEnumerator TwoFingerPinchOnLookSurfaceFeedsCameraZoom()
+        {
+            TouchControlSurface look = null;
+            foreach (var surface in Object.FindObjectsByType<TouchControlSurface>(FindObjectsSortMode.None))
+                if (surface.name == "Look area") look = surface;
+            Assert.NotNull(look, "Right-side look drag surface must exist.");
+            Canvas.ForceUpdateCanvases();
+            var right = RectTransformUtility.WorldToScreenPoint(null, look.transform.position);
+            var first = new PointerEventData(EventSystem.current) { pointerId = 41, position = right };
+            var second = new PointerEventData(EventSystem.current) { pointerId = 42, position = right + new Vector2(60, 0) };
+            look.OnPointerDown(first); look.OnPointerDown(second);
+            Assert.AreEqual(41, look.OwnerId);
+            second.position += new Vector2(120, 0); look.OnDrag(second);
+            Assert.Greater(game.Input.Zoom, 0f);
+            look.OnPointerUp(second);
+            // The primary look pointer keeps ownership after the pinch finger lifts.
+            first.position += new Vector2(30, 0); look.OnDrag(first);
+            Assert.Greater(game.Input.Look.sqrMagnitude, 0f);
+            look.OnPointerUp(first);
+            Assert.AreEqual(int.MinValue, look.OwnerId);
+            game.Input.EndFrame();
+            Assert.AreEqual(0f, game.Input.Zoom);
+            yield return null;
+        }
+        [UnityTest] public IEnumerator TouchControlsStayInsideSafeAreaAcrossAndroidResolutions()
+        {
+            var profiles = new[]
+            {
+                (1280, 720, new Rect(0, 0, 1280, 720)),
+                (2340, 1080, new Rect(88, 0, 2164, 1080)),
+                (2400, 1080, new Rect(96, 24, 2208, 1056)),
+                (1920, 1200, new Rect(0, 0, 1920, 1200))
+            };
+            var allSurfaces = Object.FindObjectsByType<TouchControlSurface>(FindObjectsSortMode.None);
+            var surfaces = new System.Collections.Generic.List<TouchControlSurface>();
+            foreach (var candidate in allSurfaces) if (candidate.gameObject.activeInHierarchy) surfaces.Add(candidate);
+            Assert.GreaterOrEqual(surfaces.Count, 5, "Joystick, look, jump, run, sprint and use surfaces must exist.");
+            TouchControlSurface lookArea = null;
+            foreach (var candidate in surfaces) if (candidate.name == "Look area") lookArea = candidate;
+            Assert.NotNull(lookArea, "Right-side look drag surface must exist.");
+            foreach (var profile in profiles)
+            {
+                game.UI.ApplySafeArea(profile.Item3, profile.Item1, profile.Item2);
+                Canvas.ForceUpdateCanvases();
+                // The look surface is a full-bleed gesture backdrop, deliberately extending under notches;
+                // every visible button and the joystick must stay inside the safe area.
+                foreach (var surface in surfaces)
+                {
+                    var rect = surface.GetComponent<RectTransform>();
+                    Assert.GreaterOrEqual(rect.rect.width, 44f, surface.name + " tap target is too small.");
+                    if (surface == lookArea) { Assert.Greater(rect.rect.height, 100f); continue; }
+                    Assert.IsTrue(IsInside(game.UI.SafeAreaRect, rect), surface.name + " leaves the safe area at " + profile.Item1 + "x" + profile.Item2);
+                }
+            }
+            game.UI.ApplySafeArea(Screen.safeArea, Screen.width, Screen.height);
+            yield return null;
+        }
+        private static bool IsInside(RectTransform area, RectTransform child)
+        {
+            var corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            Rect bounds = area.rect;
+            foreach (var corner in corners)
+            {
+                Vector3 local = area.InverseTransformPoint(corner);
+                if (local.x < bounds.xMin - 0.5f || local.x > bounds.xMax + 0.5f
+                    || local.y < bounds.yMin - 0.5f || local.y > bounds.yMax + 0.5f) return false;
+            }
+            return true;
+        }
     }
 }

@@ -32,13 +32,16 @@ If Console reports compile/import errors, stop and retain the complete logs. Uni
 | Action | Desktop | Android touchscreen |
 |---|---|---|
 | Walk | WASD | Small left joystick deflection |
-| Run | Shift + WASD | Larger joystick deflection |
-| Sprint | Ctrl + WASD | Hold SPRINT while moving |
+| Run | Shift + WASD | Hold **RUN**, or push the joystick almost fully |
+| Sprint | Ctrl + WASD | Hold **SPRINT** while moving |
 | Jump | Space | JUMP |
 | Look | Hold right mouse and drag | Drag the right-side background |
+| Camera distance | Mouse wheel | Two-finger pinch on the look area |
 | Interact | E | USE when a nearby target is shown |
 | Pause | Escape | Top-right II button |
 | Sensitivity | Pause menu +/− | Same; saved as a user preference |
+
+**Character animation:** the player is an original primitive-rigged placeholder (`ProceduralCharacter`) with procedural idle/walk/run/sprint/turn/jump/fall/land motion. After opening the project in Unity, run **Sheru Bhai → Animation → Build Player Animator** once to generate real `.anim` clips + an `AnimatorController` for that rig and switch the player to Animator-driven animation (`PlayerAnimatorDriver`). No third-party model or mocap is bundled.
 
 New Game now starts in Peepalgaon at `(0, 0.22, -112)`, facing north. Visit Babli Chai west of the road, accept its errand, then follow the road to Saanjh Bazaar's bus stop. Houses have hinged entrances and walkable ground floors; Kirana counters sell items; the well supplies water. Garage/fuel landmarks expose inspection information, not vehicle servicing or driving. To use the earlier controller course, open TestArea directly in Unity and press Play. Sample inventory is session-only: saving the wallet does not yet save purchased items or pickup existence. Treat shop/pickup interactions as a prototype until the full persistence schema lands.
 

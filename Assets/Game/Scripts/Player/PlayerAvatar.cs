@@ -12,9 +12,23 @@ namespace SheruBhai.Player
     {
         private void Awake()
         {
+            var motor = GetComponent<PlayerMotor>();
             var visual = new GameObject("Sheru — original articulated placeholder");
             visual.transform.SetParent(transform, false);
-            visual.AddComponent<ProceduralCharacter>().Build(GetComponent<PlayerMotor>());
+            var placeholder = visual.AddComponent<ProceduralCharacter>();
+            placeholder.Build(motor);
+            // Optional Animator Controller generated in the Editor (see PlayerAnimationSetup).
+            // Without it the procedural joint animation above is the documented placeholder.
+            var definition = Resources.Load<PlayerDefinition>("PlayerDefinition");
+            if (definition != null && definition.animatorController != null)
+            {
+                var animator = visual.AddComponent<Animator>();
+                animator.runtimeAnimatorController = definition.animatorController;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                visual.AddComponent<PlayerAnimatorDriver>().Bind(motor, animator);
+                placeholder.UseAnimator(animator);
+            }
         }
         private void Start()
         {

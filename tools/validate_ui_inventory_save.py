@@ -34,6 +34,15 @@ class UiInventorySaveChecks(unittest.TestCase):
         for symbol in ('MiniMapWidget', 'InventoryButton', 'MissionsButton', 'UpdateObjectiveTracker', 'FormatRupees', '"BAG"', '"MISSIONS"', '"II"'):
             self.assertIn(symbol, hud)
 
+    def test_hud_exposes_explicit_run_and_zoom_controls(self):
+        hud = (ROOT / 'Assets/Game/Scripts/UI/MobileHud.cs').read_text()
+        for symbol in ('"Jump"', '"Run"', '"Sprint"', '"Interact"', 'TouchControlKind.Run', 'TouchControlKind.Jump',
+                       'TouchControlKind.Sprint', 'TouchControlKind.Interact', 'PINCH TO ZOOM', 'WALKING', 'SPRINTING'):
+            self.assertIn(symbol, hud)
+        touch = (ROOT / 'Assets/Game/Scripts/UI/TouchControlSurface.cs').read_text()
+        for symbol in ('TouchControlKind.Run', 'SetMobileRun(true)', 'SetMobileRun(false)', 'AddMobileZoom'):
+            self.assertIn(symbol, touch)
+
     def test_inventory_supports_slots_icons_descriptions_add_remove_use(self):
         inv = (ROOT / 'Assets/Game/Scripts/Inventory/PlayerInventory.cs').read_text()
         for method in ('TryAdd', 'TryRemove', 'TryUse', 'Capture', 'Restore'):

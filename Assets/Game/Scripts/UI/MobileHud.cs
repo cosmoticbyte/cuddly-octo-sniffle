@@ -85,6 +85,7 @@ namespace SheruBhai.UI
             joystick.gameObject.AddComponent<TouchControlSurface>().Bind(game.Input, TouchControlKind.Joystick, knob.rectTransform);
             movement = Text(onFootGroup.transform, "WALK / RUN", new Vector2(40, 26), new Vector2(240, 25), 16, Color.white, Vector2.zero, TextAnchor.MiddleCenter);
             Action(onFootGroup.transform, "Jump", "JUMP", new Vector2(-82, 104), 100, TouchControlKind.Jump, panel);
+            Action(onFootGroup.transform, "Run", "RUN", new Vector2(-207, 190), 90, TouchControlKind.Run, panel);
             Action(onFootGroup.transform, "Sprint", "SPRINT\nHOLD", new Vector2(-207, 78), 90, TouchControlKind.Sprint, panel);
             interactImage = Action(onFootGroup.transform, "Interact", "USE", new Vector2(-95, 236), 88, TouchControlKind.Interact, panel);
 
@@ -110,7 +111,7 @@ namespace SheruBhai.UI
             vehicleStatusText = Text(dash.transform, "ENGINE OFF", new Vector2(0, -80), new Vector2(272, 22), 14, Color.white, new Vector2(0.5f, 1), TextAnchor.MiddleCenter);
             vehicleGroup.SetActive(false);
 
-            Text(root, "DRAG TO LOOK", new Vector2(-240, 330), new Vector2(200, 24), 14, new Color(1, 1, 1, 0.48f), new Vector2(1, 0), TextAnchor.MiddleCenter);
+            Text(root, "DRAG TO LOOK · PINCH TO ZOOM", new Vector2(-240, 330), new Vector2(340, 24), 14, new Color(1, 1, 1, 0.48f), new Vector2(1, 0), TextAnchor.MiddleCenter);
             var promptPanel = Image("Interaction prompt", root, new Vector2(0, 156), new Vector2(460, 44), new Vector2(0.5f, 0), new Vector2(0.5f, 0), panel, rounded);
             promptPanel.raycastTarget = false;
             prompt = Text(promptPanel.transform, "", Vector2.zero, new Vector2(444, 40), 18, Color.white, Vector2.one * 0.5f, TextAnchor.MiddleCenter);
@@ -251,7 +252,7 @@ namespace SheruBhai.UI
             string hint = interactor != null ? interactor.Prompt : "";
             SetText(prompt, string.IsNullOrEmpty(hint) ? (world != null && player != null ? WorldDefinition.RegionAt(player.position) : "Explore the practice yard") : hint);
             interactImage.color = string.IsNullOrEmpty(hint) ? panel : new Color(0.48f, 0.32f, 0.10f, 0.88f);
-            SetText(movement, motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : "WALK / RUN");
+            SetText(movement, motor == null ? "" : motor.IsSprinting ? "SPRINTING" : motor.Speed > 2.2f ? "RUNNING" : motor.Speed > 0.12f ? "WALKING" : "IDLE");
         }
 
         private static void SetText(Text target, string value)

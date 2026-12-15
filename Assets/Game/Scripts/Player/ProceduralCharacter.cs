@@ -14,6 +14,7 @@ namespace SheruBhai.Player
     public sealed class ProceduralCharacter : MonoBehaviour
     {
         private PlayerMotor motor;
+        private Animator animator;
         private Transform hips, torso, head, leftArm, rightArm, leftElbow, rightElbow;
         private Transform leftLeg, rightLeg, leftKnee, rightKnee, leftFoot, rightFoot;
         private readonly List<Material> materials = new List<Material>();
@@ -24,6 +25,10 @@ namespace SheruBhai.Player
         private float vehicleTransitionT, vehicleSteer, vehicleLean, vehicleSpeed;
 
         public CharacterMotion Motion { get; private set; }
+        public bool IsVehiclePoseActive => vehiclePoseActive;
+        // When an Animator with a generated controller drives the joints, procedural joint poses step
+        // aside (vehicle poses excepted, which temporarily pause the Animator).
+        public void UseAnimator(Animator source) => animator = source;
         public void Build(PlayerMotor source)
         {
             motor = source;
@@ -113,11 +118,18 @@ namespace SheruBhai.Player
             float weight = 1f - Mathf.Exp(-18f * Time.deltaTime);
             if (vehiclePoseActive)
             {
+                if (animator != null && animator.enabled) animator.enabled = false;
                 AnimateVehiclePose(weight);
                 return;
             }
+            if (motor != null)
+                Motion = ResolveMotion(motor.Grounded, motor.Speed, motor.VerticalSpeed, motor.LandingTime, motor.TurnRate, motor.IsSprinting);
+            if (animator != null)
+            {
+                if (!animator.enabled) animator.enabled = true;
+                if (animator.runtimeAnimatorController != null) return; // Animator + PlayerAnimatorDriver own the joints.
+            }
             if (motor == null) return;
-            Motion = ResolveMotion(motor.Grounded, motor.Speed, motor.VerticalSpeed, motor.LandingTime, motor.TurnRate, motor.IsSprinting);
             bool moving = Motion == CharacterMotion.Walk || Motion == CharacterMotion.Run || Motion == CharacterMotion.Sprint;
             bool turning = Motion == CharacterMotion.TurnLeft || Motion == CharacterMotion.TurnRight;
             float stride = moving ? Mathf.Lerp(0.12f, 0.28f, Mathf.InverseLerp(0f, 6.3f, motor.Speed)) : turning ? 0.065f : 0f;

@@ -75,3 +75,17 @@ Static validators pass (101 C# files, 54 serialized files, 1304 checks; 7 suites
 - **Text-only localisation.** The `Language` button switches English / Roman-Hindi menu strings stored in `Localization.cs`; there is no Devanagari font yet and gameplay/HUD strings remain English. Full Hindi follows `docs/DEVELOPMENT_ROADMAP.md` Phase 11.
 - **`TestArea.unity`/`SaanjhValley.unity` direct Play** still self-bootstrap through `GameManager.EnsureBootstrap`; if `Loading.unity` is entered directly, `LoadingScreen.Start` calls `BootInitial()` to continue to the main menu — verify in the Editor.
 - **`validate_foundation.py` cross-reference check** is heuristic (regex over test calls `game.<Service>.<Method>()`); it cannot replace the C# compiler.
+
+---
+
+## 5. Phase 2 player controller / mobile camera pass — open items (2026-12-15)
+
+Static validators pass (103 C# files, 54 serialized files, 1348 checks; 7 suites OK). Nothing below has been verified in Unity.
+
+- **Unity import/compile not run.** The new `PlayerAnimatorDriver`, `PlayerAnimationSetup`, zoom changes in `InputManager`/`ThirdPersonCamera`/`PlayerControllerSettings`, the HUD RUN button and pinch logic pass tree-sitter parsing and cross-reference checks only. Confirm 0 compile errors on import.
+- **Animator generator not executed.** `Sheru Bhai → Animation → Build Player Animator` has never run. In Unity, run it once, review the generated `Assets/Game/Animations/Player/*.anim` + `PlayerAnimator.controller`, commit them (and their `.meta` files), and confirm the Animator idle/walk/run/sprint/jump/fall/land transitions look correct on the placeholder rig. Until then `PlayerDefinition.animatorController` is `{fileID: 0}` and `ProceduralCharacter` animates the joints procedurally as documented.
+- **Generated clips drive the placeholder's joint names** (`Hips/Torso/...`, flat joint transforms built in `ProceduralCharacter.Build`). If the joint hierarchy names change, regenerate. These are placeholder clip poses, not mocap; a proper skinned rig/mocap pass remains Roadmap Phase 13.
+- **Zoom/pinch feel unverified on device.** Desktop wheel normalisation assumes 120/notch (Windows) or ~1.0/notch (other platforms); pinch gain `5f` and `zoomStep = 1.2` need a physical Android check and may be retuned in `PlayerControllerSettings.asset`.
+- **RUN button placement** (reference 1280×720: `(-207, 190)`) needs a visual check against the mini-map/safe-area on 19.5:9/20:9 notched devices — the PlayMode safe-area test only asserts the buttons stay inside the safe area and are ≥44 px, not that they never cover the mini-map on the shortest 16:9 layout.
+- **Vehicle mode** still ignores the user zoom offset (camera distance remains the vehicle speed-based `Lerp(4.5, 5.6)`); the zoom offset persists across mount/dismount.
+- **Existing Phase 2 placeholder note still applies:** no external character mesh/animations are bundled; `ProceduralCharacter` is an original primitive rig.

@@ -7,6 +7,8 @@
 
 The repository contains a complete Unity 6 (6000.0.32f1) source/asset implementation of **Phases 1–8**: URP foundation, third-person player + mobile touch controls, the Saanjh Valley open world (Peepalgaon village + Saanjh Bazaar), the drivable **Raahi 125** motorcycle, 5 scheduled NavMesh NPCs with dialogue and shops, 6 ScriptableObject missions with ₹ economy/progression, 12-slot inventory, Main Menu/Pause/HUD/Mini-Map/Settings UI, checksummed save/load, performance optimizations, and Android release tooling. All 7 static validation suites pass. **No Unity compilation, PlayMode/EditMode Test Runner run, APK/AAB build, or physical-device profiling has been executed** — this sandbox has no Unity Editor, Android SDK/NDK, adb, or Java.
 
+**Phase 2 controller/camera pass complete (2026-12-15):** see `docs/PHASE_2_PLAYER_CONTROLLER.md` — audited the existing third-person controller, camera and touch HUD; added an explicit mobile **RUN** button (`TouchControlKind.Run`), user camera distance adjustment (mouse wheel + two-finger pinch, `zoomStep`/min–max range in `PlayerControllerSettings`), an optional Animator path (`PlayerAnimatorDriver`, Editor generator **Sheru Bhai → Animation → Build Player Animator**, `PlayerDefinition.animatorController`) with the procedural placeholder still active until the generator is run in Unity, and 5 new tests. All 7 validators pass (103 C# files, 1348 checks). Unity compile/Test Runner/animation-generator/device gates still NOT RUN.
+
 **Phase 1 foundation complete (2026-12-15):** see `docs/PHASE_1_FOUNDATION.md` — added `GameBootstrap`, `GameStateController`, `Loading` scene + `LoadingScreen`, `Localization` (English/Roman-Hindi), `LanguagePanel`, `CreditsPanel`; main menu now has logo + Play/Continue/New Game/Settings/Language/Credits/About/Exit; folder structure adapted (`Input/`, `Vehicles/`, `Missions/`); `FoundationSetup` no longer auto-overwrites config; build scene order aligned (`Bootstrap, MainMenu, Loading, TestArea, SaanjhValley`). Static validators pass; Unity compile/Test Runner/device gates still NOT RUN.
 
 **Phase 0 audit complete (2026-12-15):** full repository audit and planning documents now exist — `docs/GAME_DESIGN_DOCUMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DEVELOPMENT_ROADMAP.md`, updated `docs/ASSET_LICENSES.md`, `docs/KNOWN_ISSUES.md` (§3 audit findings), `CHANGELOG.md`, `HANDOFF.md`. No gameplay code was changed in Phase 0. Key audit findings: (a) `FoundationSetup.Configure()` auto-runs on Editor load and would overwrite Phase 8 settings (incl. dropping `MobileHighURP`) — fix before opening in Unity; (b) shop/item id mismatches (`masala_biscuits`, `road_water`, `spare_bulb`, `workshop_chai` missing from `ItemCatalog`); (c) `PlayerInventory` doesn't enforce the 12-slot limit; (d) stale in-world strings (“later phase” notices); (e) scene-order mismatch in `AndroidReleaseBuilder.BuildScenes`; (f) `AudioManager.PlayMusic`/`PlayEffect` unused; (g) no Hindi localisation, home ownership, fuel/repair, or rain yet.
@@ -36,8 +38,8 @@ At the start of this session the user asked to "delete all files" and the previo
 
 | Area | Location | Count / notes |
 |---|---|---|
-| Runtime C# | `Assets/Game/Scripts/{Audio,Camera,Core,Economy,Input,Interaction,Inventory,Missions,NPC,Player,SaveSystem,UI,Vehicles,World}` | 80 scripts, assembly `SheruBhai.Runtime` |
-| Editor C# | `Assets/Game/Editor/` | 3 scripts (`FoundationSetup`, `WorldSceneTools`, `AndroidReleaseBuilder`), assembly `SheruBhai.Editor` |
+| Runtime C# | `Assets/Game/Scripts/{Audio,Camera,Core,Economy,Input,Interaction,Inventory,Missions,NPC,Player,SaveSystem,UI,Vehicles,World}` | 81 scripts, assembly `SheruBhai.Runtime` |
+| Editor C# | `Assets/Game/Editor/` | 4 scripts (`FoundationSetup`, `WorldSceneTools`, `AndroidReleaseBuilder`, `PlayerAnimationSetup`), assembly `SheruBhai.Editor` |
 | Tests | `Assets/Game/Tests/{EditMode,PlayMode}/` | 18 files (9 EditMode + 9 PlayMode) |
 | Prefabs | `Assets/Game/Prefabs/` | 4: `SheruPlayer`, `Raahi125`, `VillageHouse`, `NeemTree` |
 | Content assets | `Assets/Game/Resources/` | 6 missions, 5 NPCs, 2 shops, 1 vehicle, 1 world, 1 player, 2 settings |
@@ -63,7 +65,7 @@ At the start of this session the user asked to "delete all files" and the previo
 
 **Shops (`Resources/Shops`):** `peepalgaon.kirana` (Peepalgaon Kirana), `raahi.garage.supplies` (Raahi Garage Supplies).
 
-**Controls:** on foot — WASD / left joystick, Shift or SPRINT, Space or JUMP, right-drag look, E or USE; on the Raahi 125 — E/USE to mount, F/ENGINE, W/GAS, S/BRAKE+REV, A/D steer, EXIT to dismount.
+**Controls:** on foot — WASD / left joystick — Walk; Shift (desktop) or the **RUN** touch button (or pushing the joystick nearly full) — Run; Ctrl or **SPRINT (hold)** — Sprint; Space or **JUMP**; right-drag / right-side drag — look; two-finger pinch or mouse wheel — camera distance; E or **USE** — interact; on the Raahi 125 — E/USE to mount, F/ENGINE, W/GAS, S/BRAKE+REV, A/D steer, EXIT to dismount. **Animation:** the placeholder rig animates procedurally; run **Sheru Bhai → Animation → Build Player Animator** in the Unity Editor once to generate clips + controller and switch the player to an Animator (the generator is Editor-only and has not been executed yet).
 
 **Known scope gaps (from `docs/KNOWN_ISSUES.md`, still true):**
 - No property/home **purchasing or ownership** — houses are enterable only; no ownership persistence.
@@ -88,8 +90,8 @@ for s in validate_foundation validate_world_assets validate_vehicle_assets \
 done
 ```
 
-**Last run — 2026-12-15 (after Phase 1) — all PASS:**
-`validate_foundation`: 101 C# files parsed, 54 serialized files checked, 1302 checks; world (6 tests), vehicle (5), NPC/life (5), missions/economy (4), UI/inventory/save (6), Android release (4) all OK.
+**Last run — 2026-12-15 (after Phase 2 pass) — all PASS:**
+`validate_foundation`: 103 C# files parsed, 54 serialized files checked, 1348 checks; world (6 tests), vehicle (5), NPC/life (5), missions/economy (4), UI/inventory/save (7), Android release (4) all OK.
 These are **source/asset static checks only** — they do not compile C# or run gameplay.
 
 **External gates still owed (cannot run here):** open in Unity 6000.0.32f1 and get 0 console errors; run EditMode + PlayMode Test Runner; `Sheru Bhai → Android → Build Testing APK`; install on ARM64 Android 8+ device and check controls, save/continue after force-close, `PerformanceMonitor.Summary()` against the 30 FPS target; bake terrain/occlusion via `Sheru Bhai → World → Materialize Terrain and World Scene` + `Bake Native Occlusion`. See `docs/BUILD_INSTRUCTIONS.md`.
@@ -99,7 +101,7 @@ These are **source/asset static checks only** — they do not compile C# or run 
 | Need | File |
 |---|---|
 | Composition root / service wiring | `Assets/Game/Scripts/Core/GameManager.cs` (+ `GameBootstrap.cs`, `GameStateController.cs`, `SceneManagerController.cs`) |
-| Player movement & camera | `Assets/Game/Scripts/Player/PlayerMotor.cs`, `Camera/ThirdPersonCamera.cs`, `UI/TouchControlSurface.cs` |
+| Player movement & camera | `Assets/Game/Scripts/Player/PlayerMotor.cs`, `PlayerAnimatorDriver.cs`, `Camera/ThirdPersonCamera.cs`, `UI/TouchControlSurface.cs`, `UI/MobileHud.cs` |
 | World generation | `Assets/Game/Scripts/World/WorldBootstrap.cs`, `WorldDefinition.cs`, `Resources/World/SaanjhValley.asset` |
 | Motorcycle | `Assets/Game/Scripts/Vehicles/MotorcycleController.cs`, `MotorcycleState.cs` |
 | NPCs / shops / dialogue | `Assets/Game/Scripts/NPC/`, `Interaction/`, `UI/DialoguePanel.cs`, `UI/ShopPanel.cs` |
@@ -107,7 +109,8 @@ These are **source/asset static checks only** — they do not compile C# or run 
 | Save/load | `Assets/Game/Scripts/SaveSystem/SaveManager.cs` |
 | UI | `Assets/Game/Scripts/UI/UIManager.cs` + panels (`LanguagePanel`, `CreditsPanel`, `LoadingScreen`) |
 | Phase 1 foundation log | `docs/PHASE_1_FOUNDATION.md` |
-| Editor setup/tools | `Assets/Game/Editor/FoundationSetup.cs`, `WorldSceneTools.cs`, `AndroidReleaseBuilder.cs` |
+| Phase 2 controller/camera pass log | `docs/PHASE_2_PLAYER_CONTROLLER.md` (historical original: `docs/PHASE_2_PLAYER_AND_CONTROLS.md`) |
+| Editor setup/tools | `Assets/Game/Editor/FoundationSetup.cs`, `WorldSceneTools.cs`, `AndroidReleaseBuilder.cs`, `PlayerAnimationSetup.cs` |
 | Game design (Phase 0) | `docs/GAME_DESIGN_DOCUMENT.md` |
 | Technical architecture (Phase 0) | `docs/TECHNICAL_ARCHITECTURE.md` |
 | Roadmap & next phases (Phase 0) | `docs/DEVELOPMENT_ROADMAP.md` |

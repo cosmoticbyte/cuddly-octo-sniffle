@@ -24,10 +24,17 @@ namespace SheruBhai.Player
         [Header("Camera")]
         public Vector3 cameraPivot = new Vector3(0f, 1.45f, 0f);
         [Range(2f, 7f)] public float cameraDistance = 4.2f;
+        [Range(1f, 5f)] public float minCameraDistance = 2.4f;
+        [Range(4f, 9f)] public float maxCameraDistance = 6.2f;
+        [Tooltip("Metres of orbit distance per unit of zoom input (one mouse-wheel notch or ~10% of screen height on touch).")]
+        [Range(0.2f, 4f)] public float zoomStep = 1.2f;
         [Range(0.05f, 0.3f)] public float cameraRadius = 0.2f;
         [Range(0.01f, 0.3f)] public float cameraSmoothTime = 0.07f;
         public Vector2 pitchLimits = new Vector2(-25f, 65f);
         public LayerMask cameraMask = ~0;
+        // User-facing distance range. The configured cameraDistance is always inside it.
+        public float ClampCameraDistance(float distance)
+            => Mathf.Clamp(distance, Mathf.Min(minCameraDistance, cameraDistance), Mathf.Max(maxCameraDistance, cameraDistance));
         [Header("Safety")]
         public float recoveryHeight = -15f;
     }
