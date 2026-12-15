@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 
 ## [Unreleased]
 
+### Added — 2026-12-15 (Phase 0 audit & planning)
+- `docs/GAME_DESIGN_DOCUMENT.md` — game vision, Saanjh Valley site map, loops, mission/NPC/shop/item catalogues, controls, UI, persistence, localisation status, implemented-vs-planned table.
+- `docs/TECHNICAL_ARCHITECTURE.md` — assemblies, composition root, all 14 runtime module designs, data flow, update-order contracts, validation pipeline, change rules, audit warnings (`FoundationSetup` config drift).
+- `docs/DEVELOPMENT_ROADMAP.md` — slice-first strategy, external Phase 1 validation gate, Phases 9–14 plan (correctness fixes, home ownership, Hindi/English localisation, weather/fuel/repairs, art/audio pass, release), risk register.
+- `docs/ASSET_LICENSES.md` — appended Phase 0 audit section (no root LICENSE yet; no third-party assets; font/package/license notes).
+- `docs/KNOWN_ISSUES.md` — appended Phase 0 technical-audit findings (with file evidence) and a stale-docs list.
+
+### Changed — 2026-12-15 (Phase 0 audit)
+- No gameplay code changed. Repository inspected end-to-end (93 C# files, 4 scenes, 4 prefabs, 23 `.asset` files, 13 materials, 5 WAVs, 8 project-settings assets, 12 tool scripts); all 7 static validator suites re-run and pass.
+- `CHANGELOG.md` and `HANDOFF.md` updated with the Phase 0 baseline and recommended next actions (Phase 9 quick fixes, then external Unity/Android gate).
+
 ### Added — 2026-12-15
 - `HANDOFF.md` — resumable development handoff (architecture, inventory, validation commands, rules, next steps).
 - `CHANGELOG.md` — this changelog.

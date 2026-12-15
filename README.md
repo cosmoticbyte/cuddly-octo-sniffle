@@ -192,6 +192,13 @@ Use **Window → General → Test Runner** → EditMode → Run All, then PlayMo
 
 Save location: `Application.persistentDataPath/foundation-save.json`, plus `.bak`. New Game resets the current session; it replaces the saved foundation profile only when a later save occurs. Tests for storage use isolated temporary directories. Keep personal save data, test outputs, generated libraries and builds out of Git.
 
+## Phase 0 audit documents (2026-12-15)
+
+- [Game Design Document](docs/GAME_DESIGN_DOCUMENT.md) — vision, world map, loops, content catalogues, controls, persistence, implemented-vs-planned.
+- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md) — assemblies, composition root, module designs, data flow, update-order contracts, validation pipeline.
+- [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) — slice-first strategy, external Phase 1 gate, Phases 9–14 plan and risk register.
+- [Known Issues](docs/KNOWN_ISSUES.md) §3 — Phase 0 technical audit findings with file evidence.
+
 ## Delivery status and asset policy
 
 The prior project deletion was requested before this phase; the audit remains preserved in [the roadmap](docs/SHERU_BHAI_AUDIT_AND_ROADMAP.md). This phase does not restore the old Apna Shehar branding/code or remove existing working files. Phases 2–7 were explicitly authorized while earlier Editor/device validation remained pending. These authorizations do not turn blocked tests into passes. Do not mark Phase 7 (or any earlier phase) acceptance-complete without required Unity/Android save/load and device validation.

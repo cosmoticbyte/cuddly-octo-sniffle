@@ -7,6 +7,8 @@
 
 The repository contains a complete Unity 6 (6000.0.32f1) source/asset implementation of **Phases 1–8**: URP foundation, third-person player + mobile touch controls, the Saanjh Valley open world (Peepalgaon village + Saanjh Bazaar), the drivable **Raahi 125** motorcycle, 5 scheduled NavMesh NPCs with dialogue and shops, 6 ScriptableObject missions with ₹ economy/progression, 12-slot inventory, Main Menu/Pause/HUD/Mini-Map/Settings UI, checksummed save/load, performance optimizations, and Android release tooling. All 7 static validation suites pass. **No Unity compilation, PlayMode/EditMode Test Runner run, APK/AAB build, or physical-device profiling has been executed** — this sandbox has no Unity Editor, Android SDK/NDK, adb, or Java.
 
+**Phase 0 audit complete (2026-12-15):** full repository audit and planning documents now exist — `docs/GAME_DESIGN_DOCUMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/DEVELOPMENT_ROADMAP.md`, updated `docs/ASSET_LICENSES.md`, `docs/KNOWN_ISSUES.md` (§3 audit findings), `CHANGELOG.md`, `HANDOFF.md`. No gameplay code was changed in Phase 0. Key audit findings: (a) `FoundationSetup.Configure()` auto-runs on Editor load and would overwrite Phase 8 settings (incl. dropping `MobileHighURP`) — fix before opening in Unity; (b) shop/item id mismatches (`masala_biscuits`, `road_water`, `spare_bulb`, `workshop_chai` missing from `ItemCatalog`); (c) `PlayerInventory` doesn't enforce the 12-slot limit; (d) stale in-world strings (“later phase” notices); (e) scene-order mismatch in `AndroidReleaseBuilder.BuildScenes`; (f) `AudioManager.PlayMusic`/`PlayEffect` unused; (g) no Hindi localisation, home ownership, fuel/repair, or rain yet.
+
 **Branch:** `arena/231a51c0-cuddly-octo-sniffle` (branched from `main` @ `392ebaf`, working branch — never commit straight to `main`).
 **Baseline:** `392ebafe7beb7069fb6ee3d6626a47152ee955ac` (merge of PR #2, Phases 1–8).
 
@@ -103,8 +105,11 @@ These are **source/asset static checks only** — they do not compile C# or run 
 | Save/load | `Assets/Game/Scripts/SaveSystem/SaveManager.cs` |
 | UI | `Assets/Game/Scripts/UI/UIManager.cs` + panels |
 | Editor setup/tools | `Assets/Game/Editor/FoundationSetup.cs`, `WorldSceneTools.cs`, `AndroidReleaseBuilder.cs` |
+| Game design (Phase 0) | `docs/GAME_DESIGN_DOCUMENT.md` |
+| Technical architecture (Phase 0) | `docs/TECHNICAL_ARCHITECTURE.md` |
+| Roadmap & next phases (Phase 0) | `docs/DEVELOPMENT_ROADMAP.md` |
 | Phase history | `docs/PHASE_1_*.md` … `docs/PHASE_8_*.md`, `CHANGELOG.md` |
-| Known issues | `docs/KNOWN_ISSUES.md` |
+| Known issues | `docs/KNOWN_ISSUES.md` (§3 = Phase 0 audit findings) |
 
 ## 5. Rules of engagement for the next agent
 
@@ -116,9 +121,12 @@ These are **source/asset static checks only** — they do not compile C# or run 
 6. Commit/push only to the current working branch (`arena/231a51c0-cuddly-octo-sniffle`), never to `main`.
 7. Update this file and `CHANGELOG.md` at the end of every phase.
 
-## 6. Suggested next steps (in order)
+## 6. Suggested next steps (in order) — aligned with `docs/DEVELOPMENT_ROADMAP.md`
 
-1. **External validation gate (human, Unity machine):** import in Unity 6000.0.32f1, fix any compile errors, run Test Runner, build testing APK, install on device, capture `PerformanceMonitor.Summary()` and save/continue evidence.
-2. **Phase 9 — Home ownership & living-world persistence:** purchasable Peepalgaon home (price via `EconomyManager.TrySpend`, owned flag in `SaveData` with schema bump to `version = 2` + migration from v1), ownership-gated sleep/save; add lightweight pooled rain to `WeatherModel`/`WorldEnvironment`; persist door/pickup state.
-3. **Phase 10 — Localisation (Hindi/English) & final art pass:** centralised string table with Devanagari font (Noto Sans Devanagari, OFL) to replace `LegacyRuntime.ttf` `₹` dependency; swap procedural character/bike/building visuals for licensed/Blender-original meshes.
-4. **Release hygiene:** add root `LICENSE` and privacy/attribution notes; sign release AAB outside Git.
+1. **Phase 9 — Correctness & consistency fixes (code-only, can be done now):** stop `FoundationSetup` auto-overwriting Phase 8 settings; align `AndroidReleaseBuilder.BuildScenes` with `EditorBuildSettings`; fix shop/item id parity; enforce 12 distinct slots; update stale “later phase” notices; wire `AudioManager.PlayEffect` to real events; fix stale README lines.
+2. **External Phase 1 gate (human, Unity machine):** import in Unity 6000.0.32f1, compile, run Validate Foundation + Test Runner, materialize world + bake occlusion, build testing APK, install on device, capture `PerformanceMonitor.Summary()` and save/continue evidence.
+3. **Phase 10 — Home ownership & living-world persistence:** `HousingManager` service, purchasable homes, save v2 migration, door/pickup persistence.
+4. **Phase 11 — Hindi + English localisation:** `LocalizationService` + `en/hi` tables, Settings language row, bundled OFL Devanagari font (replacing `LegacyRuntime.ttf` `₹` dependency).
+5. **Phase 12 — Living world polish:** rain weather, fuel, garage repairs, hunger/thirst gameplay consequences.
+6. **Phase 13 — Presentation pass:** replace procedural placeholders with original/licensed meshes, animation, audio, budgets.
+7. **Phase 14 — Release candidate:** regression, signed AAB, store assets, root `LICENSE`, honest KNOWN_ISSUES.
